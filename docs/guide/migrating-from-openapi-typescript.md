@@ -229,6 +229,7 @@ ofetch has four hooks: `onRequest`, `onRequestError`, `onResponse`, and `onRespo
 
 `parseAs` becomes ofetch's `responseType`, and the return type [follows it](/extensions/openapi#type-non-json-responses):
 
+<!-- oxfmt-ignore -->
 ```ts
 const rawPet = await petStore('/pet/{petId}', {
 //    ^? Blob

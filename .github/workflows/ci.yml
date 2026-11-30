@@ -29,6 +29,7 @@ jobs:
           cache: true
       - run: pnpm run build
       - run: pnpm run lint
+      - run: pnpm run format:check
       - run: pnpm run test:types
       - run: pnpm run test
 

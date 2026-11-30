@@ -151,6 +151,7 @@ await petStore('/pet/{petId}', {
 
 A `responseType` other than `json` swaps the type from the OpenAPI document for the one ofetch hands back – `Blob` for `blob`, `string` for `text`, `ArrayBuffer` for `arrayBuffer`, and `ReadableStream<Uint8Array>` for `stream`:
 
+<!-- oxfmt-ignore -->
 ```ts
 const rawUser = await petStore('/user/{username}', {
 //    ^? Blob

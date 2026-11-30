@@ -260,6 +260,7 @@ Only relevant if you call the generator from your own code or build on the clien
 
 `with` used to write the extension into the client you called it on, so throwing its return value away still worked. Each call now leaves its receiver as it was and hands you the extended client, which is the one you have to keep:
 
+<!-- oxfmt-ignore -->
 ```ts
 import { createClient, ofetchBuilder } from 'apiful'
 

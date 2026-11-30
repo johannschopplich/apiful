@@ -30,6 +30,7 @@ const responseTypeDefinition = jsonToTypeDefinition(
 
 `responseTypeDefinition` holds this source:
 
+<!-- oxfmt-ignore-start -->
 <!-- eslint-skip -->
 
 ```ts
@@ -48,6 +49,8 @@ export interface Response {
   };
 }
 ```
+
+<!-- oxfmt-ignore-end -->
 
 ## Type Definition
 

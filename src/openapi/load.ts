@@ -754,7 +754,7 @@ function createNodeTypes(openapi: string) {
           : undefined,
       },
       ...(isOpenAPI30
-        ? { 'components': components, 'x-webhooks': webhooks }
+        ? { components, 'x-webhooks': webhooks }
         : { webhooks, components }),
     },
     hasExtensions: true,
