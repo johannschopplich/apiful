@@ -35,18 +35,25 @@ describe('parameters', () => {
   })
 
   it('keeps a path parameter with a schema default required', () => {
-    expectTypeOf<Catalog<'/items/{revision}', 'get'>['path']>().toEqualTypeOf<{ revision: string }>()
+    expectTypeOf<Catalog<'/items/{revision}', 'get'>['path']>().toEqualTypeOf<{
+      revision: string
+    }>()
   })
 
   it('types an object sent as JSON in the query as its schema, and an array as a string', () => {
     type Query = Catalog<'/items', 'get'>['query']
-    expectTypeOf<Pick<Query, 'filter'>>().toEqualTypeOf<{ filter?: components['schemas']['ItemFilter'] }>()
+    expectTypeOf<Pick<Query, 'filter'>>().toEqualTypeOf<{
+      filter?: components['schemas']['ItemFilter']
+    }>()
     expectTypeOf<Pick<Query, 'meta'>>().toEqualTypeOf<{ meta?: Record<string, unknown> }>()
     expectTypeOf<Pick<Query, 'ids'>>().toEqualTypeOf<{ ids?: string }>()
   })
 
   it('types an in: querystring parameter as the whole query', () => {
-    expectTypeOf<Catalog<'/search', 'get'>['query']>().toEqualTypeOf<{ term?: string, page?: number }>()
+    expectTypeOf<Catalog<'/search', 'get'>['query']>().toEqualTypeOf<{
+      term?: string
+      page?: number
+    }>()
   })
 })
 
@@ -57,6 +64,8 @@ describe('schema refs', () => {
 
   it('types a ref into $defs recursively', () => {
     type Node = NonNullable<components['schemas']['Tree']['root']>
-    expectTypeOf<NonNullable<Node['children']>[number]['label']>().toEqualTypeOf<string | undefined>()
+    expectTypeOf<NonNullable<Node['children']>[number]['label']>().toEqualTypeOf<
+      string | undefined
+    >()
   })
 })

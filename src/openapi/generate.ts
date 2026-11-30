@@ -47,20 +47,19 @@ export async function generateTypes(
   const fragmentEntries = await Promise.all(
     Object.entries(services).map(async ([serviceName, service]) => {
       const types = await generateServiceTypes(serviceName, service, options)
-      return [
-        serviceName,
-        declareModule(`apiful/schema/${serviceName}`, types),
-      ] as const
+      return [serviceName, declareModule(`apiful/schema/${serviceName}`, types)] as const
     }),
   )
 
-  const serviceTypeNames = Object.keys(services).map(serviceName => [
-    serviceName,
-    createTypeNames(serviceName),
-  ] as const)
+  const serviceTypeNames = Object.keys(services).map(
+    (serviceName) => [serviceName, createTypeNames(serviceName)] as const,
+  )
 
   const servicePathImports = serviceTypeNames
-    .map(([serviceName, typeNames]) => `import { paths as ${typeNames.paths}, components as ${typeNames.components} } from 'apiful/schema/${serviceName}'`)
+    .map(
+      ([serviceName, typeNames]) =>
+        `import { paths as ${typeNames.paths}, components as ${typeNames.components} } from 'apiful/schema/${serviceName}'`,
+    )
     .join('\n')
 
   const serviceRepositoryEntries = serviceTypeNames
@@ -71,7 +70,9 @@ export async function generateTypes(
     .map(([serviceName, typeNames]) => generateTypeHelpers(serviceName, typeNames))
     .join('\n\n')
 
-  const entry = declareModule('apiful/schema', `
+  const entry = declareModule(
+    'apiful/schema',
+    `
 import { ${ENTRY_IMPORTED_TYPE_NAMES.join(', ')} } from 'apiful/openapi'
 ${servicePathImports}
 
@@ -80,7 +81,8 @@ ${serviceRepositoryEntries}
 }
 
 ${typeHelpers}
-`.trimStart())
+`.trimStart(),
+  )
 
   return {
     entry,
@@ -99,7 +101,10 @@ export function declareModule(specifier: string, body: string): string {
  * `OpenAPIPathMethods` from `apiful/openapi`, none of which it imports – the code around it
  * brings them into scope.
  */
-export function generateTypeHelpers(serviceName: string, { paths, components }: TypeHelperIdentifiers): string {
+export function generateTypeHelpers(
+  serviceName: string,
+  { paths, components }: TypeHelperIdentifiers,
+): string {
   const { endpoint: helperName, apiPaths, apiMethods, model } = createTypeNames(serviceName)
 
   return `
@@ -162,17 +167,25 @@ function assertDeclarableTypeNames(serviceNames: string[]): void {
   for (const serviceName of serviceNames) {
     // The name also ends a module specifier and names the file of its fragment.
     if (!SERVICE_NAME_RE.test(serviceName))
-      throw new GenerationError(`Service \`${serviceName}\` may only hold letters, digits, \`_\`, \`$\`, \`.\`, and \`-\``)
+      throw new GenerationError(
+        `Service \`${serviceName}\` may only hold letters, digits, \`_\`, \`$\`, \`.\`, and \`-\``,
+      )
     const typeNames = createTypeNames(serviceName)
     if (!isIdentifier(typeNames.endpoint))
-      throw new GenerationError(`Service \`${serviceName}\` generates the type \`${typeNames.endpoint}\`, which is not a valid identifier`)
+      throw new GenerationError(
+        `Service \`${serviceName}\` generates the type \`${typeNames.endpoint}\`, which is not a valid identifier`,
+      )
 
     for (const typeName of Object.values(typeNames)) {
       if (ENTRY_TYPE_NAMES.includes(typeName))
-        throw new GenerationError(`Service \`${serviceName}\` generates the type \`${typeName}\`, which the \`apiful/schema\` module declares itself`)
+        throw new GenerationError(
+          `Service \`${serviceName}\` generates the type \`${typeName}\`, which the \`apiful/schema\` module declares itself`,
+        )
       const existingServiceName = serviceNamesByTypeName.get(typeName)
       if (existingServiceName !== undefined)
-        throw new GenerationError(`Services \`${existingServiceName}\` and \`${serviceName}\` both generate the type \`${typeName}\``)
+        throw new GenerationError(
+          `Services \`${existingServiceName}\` and \`${serviceName}\` both generate the type \`${typeName}\``,
+        )
       serviceNamesByTypeName.set(typeName, serviceName)
     }
   }
@@ -187,8 +200,7 @@ async function generateServiceTypes(
   try {
     const document = await loadOpenAPIDocument(service.schema, { rootDir })
     return generateDocumentTypes(document)
-  }
-  catch (error) {
+  } catch (error) {
     throw new GenerationError(
       `Failed to generate types for service \`${serviceName}\` – ${getErrorMessage(error)}`,
       { cause: error },

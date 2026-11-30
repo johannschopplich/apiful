@@ -29,25 +29,14 @@ describe('apiRouterBuilder', () => {
   })
 
   it.each([
-    [
-      'POST',
-      { foo: 'bar' },
-    ],
-    [
-      'PUT',
-      { foo: 'bar' },
-    ],
-    [
-      'PATCH',
-      { foo: 'bar' },
-    ],
+    ['POST', { foo: 'bar' }],
+    ['PUT', { foo: 'bar' }],
+    ['PATCH', { foo: 'bar' }],
     ['DELETE', undefined],
   ] as const)('sends %s with the payload as the request body', async (method, body) => {
     const { client, requests } = createRouter()
     const route = client.echo!.request![method.toLowerCase() as Lowercase<typeof method>]!
-    body === undefined
-      ? await route()
-      : await route(body)
+    body === undefined ? await route() : await route(body)
 
     expect(requests[0]!.method).toBe(method)
     expect(requests[0]!.body).toEqual(body)
@@ -96,11 +85,7 @@ describe('apiRouterBuilder', () => {
   })
 
   it.each([
-
-    [
-      'bracket notation',
-      (c: ApiRouter) => c.echo!.static!.constant!.get<{ value: string }>(),
-    ],
+    ['bracket notation', (c: ApiRouter) => c.echo!.static!.constant!.get<{ value: string }>()],
     [
       'function call syntax',
       (c: ApiRouter) => c.echo!.static!('constant').get<{ value: string }>(),
@@ -159,12 +144,15 @@ describe('apiRouterBuilder', () => {
     await expect(Promise.resolve(route)).resolves.toBe(route)
   })
 
-  it.each(['name', 'call'])('sends a GET request to a %s segment rather than reading the Function property', async (segment) => {
-    const { client, requests } = createRouter()
-    await client[segment]!.get()
+  it.each(['name', 'call'])(
+    'sends a GET request to a %s segment rather than reading the Function property',
+    async (segment) => {
+      const { client, requests } = createRouter()
+      await client[segment]!.get()
 
-    expect(requests[0]!.path).toBe(`/${segment}`)
-  })
+      expect(requests[0]!.path).toBe(`/${segment}`)
+    },
+  )
 
   it('answers fetch with the fetch the client was created with rather than a route', () => {
     const defaultOptions = { baseURL: BASE_URL }

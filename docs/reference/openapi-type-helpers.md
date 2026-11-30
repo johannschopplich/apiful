@@ -27,17 +27,17 @@ Both parameters are required, and both are checked against the OpenAPI document.
 
 ## Core Type Properties
 
-| Property | Description | Example |
-|----------|-------------|---------|
-| `path` | Path parameters the operation declares | `{ petId: number }` |
-| `query` | Query parameters the operation declares | `{ status?: 'available' \| 'pending' \| 'sold' }` |
-| `request` | Request body, for whichever media type the operation declares | `{ name: string; photoUrls: string[] }` |
-| `response` | Body of the successful response, for whichever 2xx status the operation declares | `{ id?: number; name: string }` |
-| `responses` | Map of every status code the operation declares to the body it returns | `{ 200: Pet; 400: undefined; 404: undefined; default: undefined }` |
-| `error` | Body of every 4xx, 5xx, and `default` response the operation declares, as one union | `Error` |
-| `fullPath` | The complete path template, as the OpenAPI document declares it | `'/pet/{petId}'` |
-| `method` | HTTP method verb for the operation | `'get'` |
-| `operation` | The operation as `paths` declares it | `{ parameters: …; requestBody: …; responses: … }` |
+| Property    | Description                                                                         | Example                                                            |
+| ----------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `path`      | Path parameters the operation declares                                              | `{ petId: number }`                                                |
+| `query`     | Query parameters the operation declares                                             | `{ status?: 'available' \| 'pending' \| 'sold' }`                  |
+| `request`   | Request body, for whichever media type the operation declares                       | `{ name: string; photoUrls: string[] }`                            |
+| `response`  | Body of the successful response, for whichever 2xx status the operation declares    | `{ id?: number; name: string }`                                    |
+| `responses` | Map of every status code the operation declares to the body it returns              | `{ 200: Pet; 400: undefined; 404: undefined; default: undefined }` |
+| `error`     | Body of every 4xx, 5xx, and `default` response the operation declares, as one union | `Error`                                                            |
+| `fullPath`  | The complete path template, as the OpenAPI document declares it                     | `'/pet/{petId}'`                                                   |
+| `method`    | HTTP method verb for the operation                                                  | `'get'`                                                            |
+| `operation` | The operation as `paths` declares it                                                | `{ parameters: …; requestBody: …; responses: … }`                  |
 
 Where an operation declares nothing at all for a property, the type says so rather than inventing an empty object: `path` and `query` are `never`, `request` is `undefined`, and `response` is `undefined` where the 2xx status declares no content and `never` where the operation declares no 2xx status.
 

@@ -8,10 +8,11 @@ import { createListener } from '../utils'
 describe('ofetchBuilder', () => {
   it('issues requests through the fetch the client was created with', async () => {
     const fetch = vi.fn().mockResolvedValue({ value: 'foo' })
-    const client = createClient({}, { fetch: fetch as unknown as $Fetch })
-      .with(ofetchBuilder())
+    const client = createClient({}, { fetch: fetch as unknown as $Fetch }).with(ofetchBuilder())
 
-    await expect(client('echo/static/constant', { method: 'POST' })).resolves.toEqual({ value: 'foo' })
+    await expect(client('echo/static/constant', { method: 'POST' })).resolves.toEqual({
+      value: 'foo',
+    })
     expect(fetch).toHaveBeenCalledWith('echo/static/constant', { method: 'POST' })
   })
 })

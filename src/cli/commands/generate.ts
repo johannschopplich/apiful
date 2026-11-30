@@ -40,7 +40,9 @@ const command: CommandDef<typeof args> = defineCommand({
     const rootDir = args.root || process.cwd()
 
     if (args.outfile && args.outdir) {
-      throw new CliError('Cannot use both --outfile and --outdir. Use --outfile for one file, or --outdir for the entry and one fragment per service.')
+      throw new CliError(
+        'Cannot use both --outfile and --outdir. Use --outfile for one file, or --outdir for the entry and one fragment per service.',
+      )
     }
 
     const config = await loadConfig(rootDir)
@@ -70,13 +72,11 @@ const command: CommandDef<typeof args> = defineCommand({
     })
 
     if (args.check) {
-      const drift = findDrift(plan, await readFiles([
-        ...plan.files.keys(),
-      ]), rootDir)
+      const drift = findDrift(plan, await readFiles([...plan.files.keys()]), rootDir)
 
       if (drift.length > 0) {
         throw new CliError(
-          `Generated types are stale – run \`apiful generate\` to update them:\n${drift.map(line => `  ${line}`).join('\n')}`,
+          `Generated types are stale – run \`apiful generate\` to update them:\n${drift.map((line) => `  ${line}`).join('\n')}`,
         )
       }
 
@@ -92,34 +92,28 @@ const command: CommandDef<typeof args> = defineCommand({
 export default command
 
 async function applyPlan({ files, removals, directories }: GenerationPlan): Promise<void> {
-  for (const directory of directories)
-    await fsp.mkdir(directory, { recursive: true })
+  for (const directory of directories) await fsp.mkdir(directory, { recursive: true })
 
-  await Promise.all(removals.map(filePath => fsp.rm(filePath, { force: true })))
+  await Promise.all(removals.map((filePath) => fsp.rm(filePath, { force: true })))
   await Promise.all([...files].map(([filePath, contents]) => fsp.writeFile(filePath, contents)))
 }
 
 /** Reads each path into a map keyed by that path, leaving out the files that are not there. */
 async function readFiles(filePaths: string[]): Promise<Map<string, string>> {
-  const entries = await Promise.all(filePaths.map(async (filePath) => {
-    const contents = await fsp.readFile(filePath, 'utf-8').catch(() => undefined)
-    return [filePath, contents] as const
-  }))
-
-  return new Map(
-    entries.filter((entry): entry is [string, string] => entry[1] !== undefined),
+  const entries = await Promise.all(
+    filePaths.map(async (filePath) => {
+      const contents = await fsp.readFile(filePath, 'utf-8').catch(() => undefined)
+      return [filePath, contents] as const
+    }),
   )
+
+  return new Map(entries.filter((entry): entry is [string, string] => entry[1] !== undefined))
 }
 
 /** Reads every file in a directory into a map keyed by file name. Empty where the directory is absent. */
 async function readDirectory(directory: string): Promise<Map<string, string>> {
   const fileNames = await fsp.readdir(directory).catch(() => [])
-  const contents = await readFiles(fileNames.map(fileName => path.join(directory, fileName)))
+  const contents = await readFiles(fileNames.map((fileName) => path.join(directory, fileName)))
 
-  return new Map(
-    [...contents].map(([filePath, text]) => [
-      path.basename(filePath),
-      text,
-    ]),
-  )
+  return new Map([...contents].map(([filePath, text]) => [path.basename(filePath), text]))
 }

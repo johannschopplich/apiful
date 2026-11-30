@@ -30,24 +30,27 @@ describe('generateTypes', () => {
   it('rejects services whose generated type names collide', async () => {
     const service = config.services.testEcho!
 
-    await expect(generateTypes({ foo: service, fooModel: service }))
-      .rejects
-      .toThrow(new GenerationError('Services `foo` and `fooModel` both generate the type `FooModel`'))
-    await expect(generateTypes({ foo: service, fooModel: service }))
-      .rejects
-      .toHaveProperty('name', 'GenerationError')
+    await expect(generateTypes({ foo: service, fooModel: service })).rejects.toThrow(
+      new GenerationError('Services `foo` and `fooModel` both generate the type `FooModel`'),
+    )
+    await expect(generateTypes({ foo: service, fooModel: service })).rejects.toHaveProperty(
+      'name',
+      'GenerationError',
+    )
   })
 
   it('rejects a service whose generated type name is no identifier', async () => {
-    await expect(generateTypes({ '1password': config.services.testEcho! }))
-      .rejects
-      .toThrow(new GenerationError('Service `1password` generates the type `1password`, which is not a valid identifier'))
+    await expect(generateTypes({ '1password': config.services.testEcho! })).rejects.toThrow(
+      new GenerationError(
+        'Service `1password` generates the type `1password`, which is not a valid identifier',
+      ),
+    )
   })
 
   it('rejects a service whose name holds a path separator', async () => {
-    await expect(generateTypes({ 'a/b': config.services.testEcho! }))
-      .rejects
-      .toThrow(new GenerationError('Service `a/b` may only hold letters, digits, `_`, `$`, `.`, and `-`'))
+    await expect(generateTypes({ 'a/b': config.services.testEcho! })).rejects.toThrow(
+      new GenerationError('Service `a/b` may only hold letters, digits, `_`, `$`, `.`, and `-`'),
+    )
   })
 
   it('accepts a service whose generated type name starts with a non-ASCII letter', async () => {
@@ -57,9 +60,11 @@ describe('generateTypes', () => {
   })
 
   it('rejects a service whose generated type name is OpenAPIEndpoint', async () => {
-    await expect(generateTypes({ openAPIEndpoint: config.services.testEcho! }))
-      .rejects
-      .toThrow(new GenerationError('Service `openAPIEndpoint` generates the type `OpenAPIEndpoint`, which the `apiful/schema` module declares itself'))
+    await expect(generateTypes({ openAPIEndpoint: config.services.testEcho! })).rejects.toThrow(
+      new GenerationError(
+        'Service `openAPIEndpoint` generates the type `OpenAPIEndpoint`, which the `apiful/schema` module declares itself',
+      ),
+    )
   })
 })
 
@@ -98,10 +103,12 @@ export interface components {
   })
 
   it('returns EMPTY_DOCUMENT_TYPES for a document declaring no paths or components', () => {
-    expect(generateDocumentTypes({
-      openapi: '3.1.0',
-      info: { title: 'Empty', version: '1.0.0' },
-    })).toBe(EMPTY_DOCUMENT_TYPES)
+    expect(
+      generateDocumentTypes({
+        openapi: '3.1.0',
+        info: { title: 'Empty', version: '1.0.0' },
+      }),
+    ).toBe(EMPTY_DOCUMENT_TYPES)
   })
 
   it('types an allOf child of a discriminated parent as its discriminator value and the parent without it', () => {
@@ -166,9 +173,7 @@ export interface components {
         discriminator: { propertyName: 'kind' },
       },
       NullChild: {
-        allOf: [
-          { $ref: '#/components/schemas/NullBase' },
-        ],
+        allOf: [{ $ref: '#/components/schemas/NullBase' }],
       },
     })
 
@@ -195,10 +200,7 @@ export interface components {
         discriminator: { propertyName: 'petType' },
       },
       Cat: {
-        allOf: [
-          { $ref: '#/components/schemas/Base' },
-          { $ref: '#/components/schemas/Pet' },
-        ],
+        allOf: [{ $ref: '#/components/schemas/Base' }, { $ref: '#/components/schemas/Pet' }],
       },
     })
 
@@ -214,9 +216,7 @@ export interface components {
         properties: {
           name: { type: 'string' },
         },
-        oneOf: [
-          { $ref: '#/components/schemas/Cat' },
-        ],
+        oneOf: [{ $ref: '#/components/schemas/Cat' }],
         discriminator: { propertyName: 'petType' },
       },
       Cat: {
@@ -242,9 +242,7 @@ export interface components {
   it('adds the discriminator value once to an allOf child that the oneOf of its parent maps', () => {
     const types = generateSchemaComponentTypes({
       Shape: {
-        oneOf: [
-          { $ref: '#/components/schemas/Circle' },
-        ],
+        oneOf: [{ $ref: '#/components/schemas/Circle' }],
         discriminator: {
           propertyName: 'kind',
           mapping: { round: '#/components/schemas/Circle' },
@@ -269,9 +267,7 @@ export interface components {
   it('narrows each oneOf member of a discriminated schema to its mapped value', () => {
     const types = generateSchemaComponentTypes({
       Shape: {
-        oneOf: [
-          { $ref: '#/components/schemas/Circle' },
-        ],
+        oneOf: [{ $ref: '#/components/schemas/Circle' }],
         discriminator: {
           propertyName: 'kind',
           mapping: { round: '#/components/schemas/Circle' },
@@ -298,9 +294,7 @@ export interface components {
   it('narrows a oneOf member to the value a mapping assigns to its bare schema name', () => {
     const types = generateSchemaComponentTypes({
       Animal: {
-        oneOf: [
-          { $ref: '#/components/schemas/Lion' },
-        ],
+        oneOf: [{ $ref: '#/components/schemas/Lion' }],
         discriminator: {
           propertyName: 'kind',
           mapping: { lion: 'Lion' },
@@ -324,10 +318,7 @@ export interface components {
         properties: {
           label: { type: 'string' },
         },
-        oneOf: [
-          { $ref: '#/components/schemas/Circle' },
-          { $ref: '#/components/schemas/Square' },
-        ],
+        oneOf: [{ $ref: '#/components/schemas/Circle' }, { $ref: '#/components/schemas/Square' }],
       },
       Circle: {
         type: 'object',
@@ -371,10 +362,7 @@ export interface components {
         properties: {
           kind: { type: 'string' },
         },
-        anyOf: [
-          { $ref: '#/components/schemas/A' },
-          { $ref: '#/components/schemas/B' },
-        ],
+        anyOf: [{ $ref: '#/components/schemas/A' }, { $ref: '#/components/schemas/B' }],
       },
       A: {
         type: 'object',
@@ -439,18 +427,15 @@ export interface components {
         },
       },
       Extended: {
-        allOf: [
-          { $ref: '#/components/schemas/Base' },
-          { type: 'object' },
-        ],
+        allOf: [{ $ref: '#/components/schemas/Base' }, { type: 'object' }],
       },
       Identified: {
         allOf: [
           { $ref: '#/components/schemas/Base' },
           {
-            'type': 'object',
-            'required': ['id'],
-            '$comment': 'Set once stored',
+            type: 'object',
+            required: ['id'],
+            $comment: 'Set once stored',
             'x-internal': true,
           },
         ],
@@ -485,9 +470,7 @@ export interface components {
         },
       },
       Child: {
-        allOf: [
-          { $ref: '#/components/schemas/Base' },
-        ],
+        allOf: [{ $ref: '#/components/schemas/Base' }],
         required: ['a'],
       },
       Devices: {
@@ -503,16 +486,20 @@ export interface components {
       },
       Entity: { $ref: '#/components/schemas/Devices/properties/entity' },
       Body: {
-        allOf: [
-          { $ref: '#/components/schemas/Devices/properties/entity' },
-        ],
+        allOf: [{ $ref: '#/components/schemas/Devices/properties/entity' }],
         required: ['id'],
       },
     })
 
-    expect(types).toContain('type WithRequired<T, K extends keyof NonNullable<T>> = NonNullable<T> & {')
-    expect(types).toContain('    Entity: Exclude<components["schemas"]["Devices"]["entity"], undefined>;')
-    expect(types).toContain('    Body: WithRequired<Exclude<components["schemas"]["Devices"]["entity"], undefined>, "id">;')
+    expect(types).toContain(
+      'type WithRequired<T, K extends keyof NonNullable<T>> = NonNullable<T> & {',
+    )
+    expect(types).toContain(
+      '    Entity: Exclude<components["schemas"]["Devices"]["entity"], undefined>;',
+    )
+    expect(types).toContain(
+      '    Body: WithRequired<Exclude<components["schemas"]["Devices"]["entity"], undefined>, "id">;',
+    )
   })
 
   it('makes a property required that an allOf member of its schema requires', () => {
@@ -627,9 +614,7 @@ export type components = Record<string, never>;
       },
       NullableBase: {
         type: ['object', 'null'],
-        allOf: [
-          { $ref: '#/components/schemas/Base' },
-        ],
+        allOf: [{ $ref: '#/components/schemas/Base' }],
       },
     })
 
@@ -637,9 +622,11 @@ export type components = Record<string, never>;
   })
 
   it('types an Infinity const as number', () => {
-    expect(generateSchemaComponentTypes({
-      Infinite: { const: Number.POSITIVE_INFINITY },
-    })).toContain('Infinite: number;')
+    expect(
+      generateSchemaComponentTypes({
+        Infinite: { const: Number.POSITIVE_INFINITY },
+      }),
+    ).toContain('Infinite: number;')
   })
 
   it('inlines a ref into the items of a schema component', () => {
@@ -710,7 +697,9 @@ export type components = Record<string, never>;
       B: { $ref: '#/components/schemas/Foo/properties/a/properties/b' },
     })
 
-    expect(types).toContain('    B: Exclude<NonNullable<components["schemas"]["Foo"]["a"]>["b"], undefined>;')
+    expect(types).toContain(
+      '    B: Exclude<NonNullable<components["schemas"]["Foo"]["a"]>["b"], undefined>;',
+    )
   })
 
   it('types a ref through a required nullable property as an indexed access on its non-nullable type', () => {
@@ -741,10 +730,7 @@ export type components = Record<string, never>;
         properties: {
           a: { type: 'string' },
         },
-        oneOf: [
-          { type: 'string' },
-          { type: 'number' },
-        ],
+        oneOf: [{ type: 'string' }, { type: 'number' }],
       },
       A: { $ref: '#/components/schemas/Value/properties/a' },
       Wrapped: {
@@ -753,9 +739,7 @@ export type components = Record<string, never>;
         },
         oneOf: [
           {
-            allOf: [
-              { type: 'string' },
-            ],
+            allOf: [{ type: 'string' }],
           },
           { type: 'number' },
         ],
@@ -802,7 +786,9 @@ export type components = Record<string, never>;
       },
     })
 
-    expect(types).toContain('          children?: NonNullable<components["schemas"]["Tree"]["$defs"]>["Node"][];')
+    expect(types).toContain(
+      '          children?: NonNullable<components["schemas"]["Tree"]["$defs"]>["Node"][];',
+    )
   })
 
   it('types a ref to a ref to a component as the component', () => {
@@ -895,31 +881,21 @@ export type components = Record<string, never>;
     const types = generateSchemaComponentTypes({
       Row: {
         type: 'array',
-        prefixItems: [
-          { type: 'string' },
-          { type: 'integer' },
-        ],
+        prefixItems: [{ type: 'string' }, { type: 'integer' }],
         items: { type: 'boolean' },
       },
       OpenRow: {
         type: 'array',
-        prefixItems: [
-          { type: 'string' },
-        ],
+        prefixItems: [{ type: 'string' }],
       },
       ClosedRow: {
         type: 'array',
-        prefixItems: [
-          { type: 'string' },
-        ],
+        prefixItems: [{ type: 'string' }],
         items: false,
       },
       Pair: {
         type: 'array',
-        prefixItems: [
-          { type: 'string' },
-          { type: 'string' },
-        ],
+        prefixItems: [{ type: 'string' }, { type: 'string' }],
         maxItems: 2,
       },
     })
@@ -972,15 +948,19 @@ export type components = Record<string, never>;
   })
 
   it('escapes a line or paragraph separator in a string const', () => {
-    expect(generateSchemaComponentTypes({
-      Separated: { const: 'a\u2028b\u2029c' },
-    })).toContain('Separated: "a\\u2028b\\u2029c";')
+    expect(
+      generateSchemaComponentTypes({
+        Separated: { const: 'a\u2028b\u2029c' },
+      }),
+    ).toContain('Separated: "a\\u2028b\\u2029c";')
   })
 
   it('types a null const as null', () => {
-    expect(generateSchemaComponentTypes({
-      Nothing: { const: null },
-    })).toContain('Nothing: null;')
+    expect(
+      generateSchemaComponentTypes({
+        Nothing: { const: null },
+      }),
+    ).toContain('Nothing: null;')
   })
 
   it('widens the additionalProperties index signature with the types of the declared properties', () => {
@@ -1073,13 +1053,8 @@ export type components = Record<string, never>;
     const types = generateSchemaComponentTypes({
       Value: {
         type: ['string', 'null'],
-        oneOf: [
-          { type: 'string' },
-          { type: 'null' },
-        ],
-        anyOf: [
-          { type: 'number' },
-        ],
+        oneOf: [{ type: 'string' }, { type: 'null' }],
+        anyOf: [{ type: 'number' }],
       },
     })
 
@@ -1115,7 +1090,9 @@ export type components = Record<string, never>;
       },
     })
 
-    expect(types.match(/"application\/json": components\["mediaTypes"\]\["Item"\];/g)).toHaveLength(2)
+    expect(types.match(/"application\/json": components\["mediaTypes"\]\["Item"\];/g)).toHaveLength(
+      2,
+    )
     expect(types).toContain(`  mediaTypes: {
     Item: string;
   };`)
@@ -1124,17 +1101,23 @@ export type components = Record<string, never>;
 
 describe('generateTypeHelpers', () => {
   it('references the paths and components identifiers it is given', () => {
-    const helpers = generateTypeHelpers('petStore', { paths: 'PetPaths', components: 'PetComponents' })
+    const helpers = generateTypeHelpers('petStore', {
+      paths: 'PetPaths',
+      components: 'PetComponents',
+    })
 
     expect(helpers).toContain('= OpenAPIEndpoint<PetPaths, Path, Method>')
-    expect(helpers).toContain('export type PetStoreModel<T extends keyof PetComponents[\'schemas\']> = PetComponents[\'schemas\'][T]')
+    expect(helpers).toContain(
+      "export type PetStoreModel<T extends keyof PetComponents['schemas']> = PetComponents['schemas'][T]",
+    )
   })
 })
 
 describe('declareModule', () => {
   it('wraps the body in a module declaration and indents every non-empty line', () => {
-    expect(declareModule('#api/pets', 'export type a = 1\n\nexport type b = 2\n'))
-      .toBe(`declare module '#api/pets' {\n  export type a = 1\n\n  export type b = 2\n}\n`)
+    expect(declareModule('#api/pets', 'export type a = 1\n\nexport type b = 2\n')).toBe(
+      `declare module '#api/pets' {\n  export type a = 1\n\n  export type b = 2\n}\n`,
+    )
   })
 })
 

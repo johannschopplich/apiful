@@ -105,20 +105,24 @@ describe('createClient', () => {
 
   it('passes the handler call signature to the next extension builder', () => {
     const extendedClient = createClient()
-      .with(() => (path: string): Response => new Response(path))
-      .with(client => ({
+      .with(
+        () =>
+          (path: string): Response =>
+            new Response(path),
+      )
+      .with((client) => ({
         home: () => client('/'),
       }))
 
     expectTypeOf(extendedClient.home).toEqualTypeOf<() => Response>()
   })
 
-  it('passes an earlier extension\'s methods to the next extension builder', () => {
+  it("passes an earlier extension's methods to the next extension builder", () => {
     const extendedClient = createClient()
       .with(() => ({
         token: (): string => 'abc',
       }))
-      .with(client => ({
+      .with((client) => ({
         authorization: () => `Bearer ${client.token()}`,
       }))
 
@@ -168,7 +172,9 @@ describe('createClient', () => {
   })
 
   it('reads back call written to a client with a handler extension', () => {
-    const extendedClient = createClient().with(() => () => new Response()) as unknown as { call: unknown }
+    const extendedClient = createClient().with(() => () => new Response()) as unknown as {
+      call: unknown
+    }
     const call = () => 'mine'
     extendedClient.call = call
 
@@ -204,9 +210,7 @@ describe('createClient', () => {
   })
 
   it('exposes the properties of a handler extension after a further `with`', () => {
-    const extendedClient = createClient()
-      .with(extension)
-      .with(extensionWithRequestMethod)
+    const extendedClient = createClient().with(extension).with(extensionWithRequestMethod)
     expect(extendedClient.foo).toBe('bar')
     expect(extendedClient.request()).toBeInstanceOf(Response)
   })
@@ -222,9 +226,7 @@ describe('createClient', () => {
       return target as unknown as ReturnType<HandlerExtensionBuilder>
     }) satisfies HandlerExtensionBuilder
 
-    const extendedClient = createClient()
-      .with(firstHandler)
-      .with(secondHandler)
+    const extendedClient = createClient().with(firstHandler).with(secondHandler)
 
     expect((extendedClient as unknown as () => string)()).toBe('second')
   })

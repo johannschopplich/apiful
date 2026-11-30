@@ -12,8 +12,7 @@ const client = createClient({
   headers: {
     Authorization: `Bearer ${process.env.API_KEY}`,
   },
-})
-  .with(ofetchBuilder())
+}).with(ofetchBuilder())
 
 // GET request to https://api.example.com/users/1
 const user = await client('users/1', { method: 'GET' })
@@ -30,7 +29,7 @@ const newUser = await client('users', {
 ```ts
 declare function createClient(
   defaultOptions?: FetchOptions,
-  factoryOptions?: ClientFactoryOptions
+  factoryOptions?: ClientFactoryOptions,
 ): ApiClient
 
 interface ClientFactoryOptions {
@@ -49,13 +48,15 @@ import type { $Fetch } from 'ofetch'
 import { apiRouterBuilder, createClient } from 'apiful'
 
 const requests: string[] = []
-const client = createClient({ baseURL: 'https://api.example.com' }, {
-  fetch: (async (url: string) => {
-    requests.push(url)
-    return { id: 1 }
-  }) as unknown as $Fetch,
-})
-  .with(apiRouterBuilder())
+const client = createClient(
+  { baseURL: 'https://api.example.com' },
+  {
+    fetch: (async (url: string) => {
+      requests.push(url)
+      return { id: 1 }
+    }) as unknown as $Fetch,
+  },
+).with(apiRouterBuilder())
 ```
 
 A fetch you supply is handed the request as it stands and owns its own options, so `defaultOptions` no longer reaches it – the exception is `baseURL`, which [`apiRouterBuilder`](/extensions/api-router) reads directly to build its routes. To keep ofetch's option handling while swapping only the transport, create the instance yourself with `ofetch.create(defaultOptions, { fetch })`.

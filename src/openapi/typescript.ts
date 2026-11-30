@@ -67,59 +67,48 @@ export function createJSDocComment(annotatedObject: AnnotatedObject, indent = ''
 
   const output: string[] = []
 
-  if (annotatedObject.title)
-    output.push(formatCommentText(annotatedObject.title))
-  if (annotatedObject.summary)
-    output.push(formatCommentText(annotatedObject.summary))
-  if (annotatedObject.format)
-    output.push(`Format: ${annotatedObject.format}`)
-  if (annotatedObject.deprecated)
-    output.push('@deprecated')
+  if (annotatedObject.title) output.push(formatCommentText(annotatedObject.title))
+  if (annotatedObject.summary) output.push(formatCommentText(annotatedObject.summary))
+  if (annotatedObject.format) output.push(`Format: ${annotatedObject.format}`)
+  if (annotatedObject.deprecated) output.push('@deprecated')
 
   for (const field of ['description', 'default', 'example'] as const) {
     const value = annotatedObject[field]
-    if (value === undefined || (value === '' && field === 'description'))
-      continue
-    const serializedValue = typeof value === 'object'
-      ? JSON.stringify(value, undefined, 2)
-      : value
+    if (value === undefined || (value === '' && field === 'description')) continue
+    const serializedValue = typeof value === 'object' ? JSON.stringify(value, undefined, 2) : value
     output.push(`@${field} ${formatCommentText(String(serializedValue))}`)
   }
 
   if (Array.isArray(annotatedObject.examples)) {
     for (const example of annotatedObject.examples) {
-      const serializedExample = typeof example === 'object'
-        ? JSON.stringify(example, undefined, 2)
-        : example
+      const serializedExample =
+        typeof example === 'object' ? JSON.stringify(example, undefined, 2) : example
       output.push(`@example ${formatCommentText(String(serializedExample))}`)
     }
   }
 
-  if ('const' in annotatedObject)
-    output.push('@constant')
+  if ('const' in annotatedObject) output.push('@constant')
 
   if (annotatedObject.enum) {
     let type = 'unknown'
-    if (Array.isArray(annotatedObject.type))
-      type = annotatedObject.type.join('|')
-    else if (typeof annotatedObject.type === 'string')
-      type = annotatedObject.type
+    if (Array.isArray(annotatedObject.type)) type = annotatedObject.type.join('|')
+    else if (typeof annotatedObject.type === 'string') type = annotatedObject.type
     output.push(`@enum {${type}${annotatedObject.nullable ? '|null' : ''}}`)
   }
 
-  if (!output.length)
-    return ''
+  if (!output.length) return ''
 
-  const hasMultiLineContent = output.some(item => item.includes('\n'))
-  const text = (output.length === 1 && !hasMultiLineContent
-    ? `* ${output[0]} `
-    : `*\n * ${output.join('\n * ')}\n `
+  const hasMultiLineContent = output.some((item) => item.includes('\n'))
+  const text = (
+    output.length === 1 && !hasMultiLineContent
+      ? `* ${output[0]} `
+      : `*\n * ${output.join('\n * ')}\n `
   ).replace(COMMENT_END_RE, '*\\/')
 
   // The TypeScript printer strips trailing whitespace from every line of a comment.
   const comment = `/*${text}*/`
     .split('\n')
-    .map(line => line.replace(TRAILING_WHITESPACE_RE, ''))
+    .map((line) => line.replace(TRAILING_WHITESPACE_RE, ''))
     .join(`\n${indent}`)
 
   return `${indent}${comment}\n`
@@ -127,17 +116,14 @@ export function createJSDocComment(annotatedObject: AnnotatedObject, indent = ''
 
 /** Builds an object type from line fragments, or `{}` without any. */
 export function typeLiteral(members: TSNode[], indent = ''): TSNode {
-  return members.length
-    ? `{\n${members.join('\n')}\n${indent}}`
-    : '{}'
+  return members.length ? `{\n${members.join('\n')}\n${indent}}` : '{}'
 }
 
 /** Builds a tuple type, multi-line like the TypeScript printer even when empty. */
 export function tupleType(elements: TSNode[], indent = ''): TSNode {
-  if (!elements.length)
-    return `[\n${indent}]`
+  if (!elements.length) return `[\n${indent}]`
   const elementIndent = `${indent}${INDENT}`
-  return `[\n${elements.map(element => `${elementIndent}${element}`).join(',\n')}\n${indent}]`
+  return `[\n${elements.map((element) => `${elementIndent}${element}`).join(',\n')}\n${indent}]`
 }
 
 /**
@@ -146,48 +132,45 @@ export function tupleType(elements: TSNode[], indent = ''): TSNode {
  */
 export function tsLiteral(value: unknown, indent = ''): TSNode {
   if (typeof value === 'string')
-    return JSON.stringify(value).replace(/[\u2028\u2029]/g, character => ESCAPED_CHARACTERS[character]!)
+    return JSON.stringify(value).replace(
+      /[\u2028\u2029]/g,
+      (character) => ESCAPED_CHARACTERS[character]!,
+    )
   if (typeof value === 'number') {
     // A YAML `.inf` or `.nan` has no literal type.
-    if (!Number.isFinite(value))
-      return NUMBER
-    return value < 0
-      ? `-${Math.abs(value)}`
-      : String(value)
+    if (!Number.isFinite(value)) return NUMBER
+    return value < 0 ? `-${Math.abs(value)}` : String(value)
   }
-  if (typeof value === 'boolean')
-    return String(value)
-  if (value === null)
-    return NULL
+  if (typeof value === 'boolean') return String(value)
+  if (value === null) return NULL
   if (Array.isArray(value)) {
-    if (!value.length)
-      return `${NEVER}[]`
+    if (!value.length) return `${NEVER}[]`
     const elementIndent = `${indent}${INDENT}`
-    return tupleType(value.map(item => tsLiteral(item, elementIndent)), indent)
+    return tupleType(
+      value.map((item) => tsLiteral(item, elementIndent)),
+      indent,
+    )
   }
   if (typeof value === 'object') {
     const memberIndent = `${indent}${INDENT}`
-    const members = Object.entries(value).map(([key, item]) => propertySignature({
-      name: tsPropertyIndex(key),
-      type: tsLiteral(item, memberIndent),
-      indent: memberIndent,
-    }))
-    return members.length
-      ? typeLiteral(members, indent)
-      : tsRecord(STRING, NEVER)
+    const members = Object.entries(value).map(([key, item]) =>
+      propertySignature({
+        name: tsPropertyIndex(key),
+        type: tsLiteral(item, memberIndent),
+        indent: memberIndent,
+      }),
+    )
+    return members.length ? typeLiteral(members, indent) : tsRecord(STRING, NEVER)
   }
   return UNKNOWN
 }
 
 export function tsNullable(types: TSNode[]): TSNode {
-  return [
-    ...types.map(tsParenthesize),
-    NULL,
-  ].join(' | ')
+  return [...types.map(tsParenthesize), NULL].join(' | ')
 }
 
 export function tsOmit(type: TSNode, keys: string[]): TSNode {
-  return `Omit<${type}, ${tsUnion(keys.map(key => tsLiteral(key)))}>`
+  return `Omit<${type}, ${tsUnion(keys.map((key) => tsLiteral(key)))}>`
 }
 
 export function tsRecord(key: TSNode, value: TSNode): TSNode {
@@ -195,14 +178,14 @@ export function tsRecord(key: TSNode, value: TSNode): TSNode {
 }
 
 export function tsWithRequired(type: TSNode, keys: string[]): TSNode {
-  return `WithRequired<${type}, ${tsUnion(keys.map(key => tsLiteral(key)))}>`
+  return `WithRequired<${type}, ${tsUnion(keys.map((key) => tsLiteral(key)))}>`
 }
 
 /** Renders a property name bare where it is an ASCII identifier or a non-negative number in canonical form, quoted otherwise. */
 export function tsPropertyIndex(index: string | number): string {
   if (
-    (typeof index === 'number' && !(index < 0))
-    || (typeof index === 'string' && String(Number(index)) === index && index[0] !== '-')
+    (typeof index === 'number' && !(index < 0)) ||
+    (typeof index === 'string' && String(Number(index)) === index && index[0] !== '-')
   ) {
     return String(index)
   }
@@ -216,33 +199,42 @@ export function isIdentifier(name: string): boolean {
 }
 
 export function tsUnion(types: TSNode[]): TSNode {
-  if (types.length === 0)
-    return NEVER
-  if (types.length === 1)
-    return types[0]!
+  if (types.length === 0) return NEVER
+  if (types.length === 1) return types[0]!
   return tsDedupe(types).map(tsParenthesize).join(' | ')
 }
 
 export function tsIntersection(types: TSNode[]): TSNode {
-  if (types.length === 0)
-    return NEVER
-  if (types.length === 1)
-    return types[0]!
+  if (types.length === 0) return NEVER
+  if (types.length === 1) return types[0]!
   return tsDedupe(types).map(tsParenthesize).join(' & ')
 }
 
 /** Whether a type is a primitive keyword – literal types, `true` and `false` among them, are not. */
 export function tsIsPrimitive(type: TSNode): boolean {
-  if (!type)
-    return true
-  return type === BOOLEAN || type === NEVER || type === NULL || type === NUMBER || type === STRING || type === UNDEFINED
+  if (!type) return true
+  return (
+    type === BOOLEAN ||
+    type === NEVER ||
+    type === NULL ||
+    type === NUMBER ||
+    type === STRING ||
+    type === UNDEFINED
+  )
 }
 
 export function tsArray(elementType: TSNode): TSNode {
   return `${tsParenthesize(elementType)}[]`
 }
 
-export function propertySignature({ name, type, optional, readonly, comment = '', indent }: {
+export function propertySignature({
+  name,
+  type,
+  optional,
+  readonly,
+  comment = '',
+  indent,
+}: {
   /** Name as `tsPropertyIndex` renders it. */
   name: string
   type: TSNode
@@ -254,7 +246,11 @@ export function propertySignature({ name, type, optional, readonly, comment = ''
   return `${comment}${indent}${readonly ? 'readonly ' : ''}${name}${optional ? '?' : ''}: ${type};`
 }
 
-export function indexSignature({ keyName, valueType, indent }: {
+export function indexSignature({
+  keyName,
+  valueType,
+  indent,
+}: {
   keyName: string
   valueType: TSNode
   indent: string
@@ -263,11 +259,13 @@ export function indexSignature({ keyName, valueType, indent }: {
 }
 
 /** Builds `typeName["a"]["b"]`, leaving numeric segments unquoted. */
-export function tsIndexedAccess(typeName: TSNode, ...segments: readonly (string | number)[]): TSNode {
+export function tsIndexedAccess(
+  typeName: TSNode,
+  ...segments: readonly (string | number)[]
+): TSNode {
   return segments.reduce<TSNode>(
-    (type, segment) => `${type}[${typeof segment === 'number'
-      ? String(segment)
-      : tsStringLiteral(segment)}]`,
+    (type, segment) =>
+      `${type}[${typeof segment === 'number' ? String(segment) : tsStringLiteral(segment)}]`,
     typeName,
   )
 }
@@ -281,17 +279,12 @@ function tsStringLiteral(value: string): string {
     if (code === 0) {
       // A digit after the escape would otherwise read as part of an octal escape.
       const nextCode = value.charCodeAt(index + 1)
-      output += nextCode >= 48 && nextCode <= 57
-        ? '\\x00'
-        : '\\0'
-    }
-    else if (ESCAPED_CHARACTERS[character] !== undefined) {
+      output += nextCode >= 48 && nextCode <= 57 ? '\\x00' : '\\0'
+    } else if (ESCAPED_CHARACTERS[character] !== undefined) {
       output += ESCAPED_CHARACTERS[character]
-    }
-    else if (code <= 0x1F || code > 0x7F) {
+    } else if (code <= 0x1f || code > 0x7f) {
       output += `\\u${code.toString(16).toUpperCase().padStart(4, '0')}`
-    }
-    else {
+    } else {
       output += character
     }
   }
@@ -306,19 +299,15 @@ function formatCommentText(text: string): string {
 function tsDedupe(types: TSNode[]): TSNode[] {
   const encounteredTypes = new Set<string>()
   return types.filter((type) => {
-    if (!tsIsPrimitive(type))
-      return true
-    if (encounteredTypes.has(type))
-      return false
+    if (!tsIsPrimitive(type)) return true
+    if (encounteredTypes.has(type)) return false
     encounteredTypes.add(type)
     return true
   })
 }
 
 function tsParenthesize(expression: TSNode): TSNode {
-  return needsParentheses(expression)
-    ? `(${expression})`
-    : expression
+  return needsParentheses(expression) ? `(${expression})` : expression
 }
 
 /**
@@ -330,15 +319,13 @@ function needsParentheses(expression: TSNode): boolean {
   let depth = 0
   for (let index = 0; index < expression.length; index++) {
     const character = expression[index]
-    if (character === '"' || character === '\'') {
+    if (character === '"' || character === "'") {
       index = skipQuoted(expression, index, character)
       continue
     }
     if (character === '/' && expression[index + 1] === '*') {
       const commentEnd = expression.indexOf('*/', index + 2)
-      index = commentEnd === -1
-        ? expression.length - 1
-        : commentEnd + 1
+      index = commentEnd === -1 ? expression.length - 1 : commentEnd + 1
       continue
     }
     if (character === '{' || character === '[' || character === '(' || character === '<') {
@@ -349,17 +336,12 @@ function needsParentheses(expression: TSNode): boolean {
       depth--
       continue
     }
-    if (depth !== 0)
-      continue
-    if (character === '|' || character === '&')
-      return true
+    if (depth !== 0) continue
+    if (character === '|' || character === '&') return true
     if (character === 'e' && expression.startsWith('extends', index)) {
-      const previous = index === 0
-        ? ''
-        : expression[index - 1]!
+      const previous = index === 0 ? '' : expression[index - 1]!
       const next = expression[index + 7] ?? ''
-      if (!/[\w$]/.test(previous) && !/[\w$]/.test(next))
-        return true
+      if (!/[\w$]/.test(previous) && !/[\w$]/.test(next)) return true
     }
   }
   return false
@@ -372,8 +354,7 @@ function skipQuoted(expression: TSNode, start: number, quote: string): number {
       index++
       continue
     }
-    if (expression[index] === quote)
-      return index
+    if (expression[index] === quote) return index
   }
   return expression.length - 1
 }

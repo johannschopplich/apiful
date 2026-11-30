@@ -20,10 +20,8 @@ import type { HandlerExtensionBuilder } from 'apiful'
 import { createClient } from 'apiful'
 import { ofetch } from 'ofetch'
 
-const callableExtension = (
-  client => ofetch.create(client.defaultOptions)
-) satisfies HandlerExtensionBuilder
+const callableExtension = ((client) =>
+  ofetch.create(client.defaultOptions)) satisfies HandlerExtensionBuilder
 
-const client = createClient()
-  .with(callableExtension)
+const client = createClient().with(callableExtension)
 ```

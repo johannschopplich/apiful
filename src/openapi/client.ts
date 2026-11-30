@@ -4,7 +4,8 @@ import type { ClientFactoryOptions } from '../client.ts'
 import type { OpenAPIClient } from './types.ts'
 import { ofetch } from 'ofetch'
 
-export type ServicePaths<Service extends keyof OpenAPIServiceRepository> = OpenAPIServiceRepository[Service]
+export type ServicePaths<Service extends keyof OpenAPIServiceRepository> =
+  OpenAPIServiceRepository[Service]
 
 interface OpenAPIRequestOptions extends FetchOptions {
   path?: Record<string, string>
@@ -29,14 +30,20 @@ export function createOpenAPIClient<
   return (async (url: string, options?: OpenAPIRequestOptions) => {
     const { path: pathParams, ...fetchOptions } = options ?? {}
     const request = resolvePathParams(url, pathParams)
-    if (PAYLOAD_METHODS.has(fetchOptions.method?.toUpperCase() ?? 'GET') || !isJSONSerializable(fetchOptions.body))
+    if (
+      PAYLOAD_METHODS.has(fetchOptions.method?.toUpperCase() ?? 'GET') ||
+      !isJSONSerializable(fetchOptions.body)
+    )
       return fetch(request, fetchOptions)
 
     // ofetch sends the body of any other method, such as OpenAPI 3.2's `QUERY`, as is. A derived
     // instance serializes it at the last step, once the defaults are merged and the hooks have run.
-    bodySerializingFetch ??= fetch.create({}, {
-      fetch: (input, init) => fetch.native(input, init && serializeBody(init)),
-    })
+    bodySerializingFetch ??= fetch.create(
+      {},
+      {
+        fetch: (input, init) => fetch.native(input, init && serializeBody(init)),
+      },
+    )
     return bodySerializingFetch(request, fetchOptions)
   }) as OpenAPIClient<Paths>
 }
@@ -48,7 +55,9 @@ export function resolvePathParams(path: string, params?: Record<string, string>)
       // `encodeURIComponent` leaves dots as they are, so a `.` or `..` value that fills a whole
       // segment survives encoding as a dot segment.
       if ((segment === '.' || segment === '..') && path.split('/').includes(`{${key}}`))
-        throw new Error(`Path parameter \`${key}\` is \`${segment}\`, which would resolve the URL to another path`)
+        throw new Error(
+          `Path parameter \`${key}\` is \`${segment}\`, which would resolve the URL to another path`,
+        )
       path = path.replaceAll(`{${key}}`, segment)
     }
   }
@@ -59,27 +68,28 @@ export function resolvePathParams(path: string, params?: Record<string, string>)
 /** Serializes a body the way ofetch does for `PAYLOAD_METHODS`, keeping a content-type already set. */
 function serializeBody(init: RequestInit): RequestInit {
   const body: unknown = init.body
-  if (!isJSONSerializable(body))
-    return init
+  if (!isJSONSerializable(body)) return init
 
   const headers = new Headers(init.headers)
   const contentType = headers.get('content-type')
-  if (!contentType)
-    headers.set('content-type', 'application/json')
-  if (!headers.has('accept'))
-    headers.set('accept', 'application/json')
+  if (!contentType) headers.set('content-type', 'application/json')
+  if (!headers.has('accept')) headers.set('accept', 'application/json')
   return {
     ...init,
-    body: contentType === 'application/x-www-form-urlencoded'
-      ? new URLSearchParams(body as Record<string, string>).toString()
-      : JSON.stringify(body),
+    body:
+      contentType === 'application/x-www-form-urlencoded'
+        ? new URLSearchParams(body as Record<string, string>).toString()
+        : JSON.stringify(body),
     headers,
   }
 }
 
 /** Whether ofetch would serialize a body as JSON: an array, a plain object, or an object with `toJSON`. Mirrors `isJSONSerializable` in ofetch (MIT). */
 function isJSONSerializable(body: unknown): body is object {
-  if (typeof body !== 'object' || body === null || 'buffer' in body)
-    return false
-  return Array.isArray(body) || body.constructor?.name === 'Object' || typeof (body as { toJSON?: unknown }).toJSON === 'function'
+  if (typeof body !== 'object' || body === null || 'buffer' in body) return false
+  return (
+    Array.isArray(body) ||
+    body.constructor?.name === 'Object' ||
+    typeof (body as { toJSON?: unknown }).toJSON === 'function'
+  )
 }

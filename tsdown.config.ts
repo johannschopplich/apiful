@@ -1,16 +1,15 @@
 import type { UserConfig } from 'tsdown/config'
 import { defineConfig } from 'tsdown/config'
 
-const { exports } = (await import('./package.json', {
-  with: { type: 'json' },
-})).default
+const { exports } = (
+  await import('./package.json', {
+    with: { type: 'json' },
+  })
+).default
 
 const config: UserConfig = defineConfig({
   entry: [
-    ...([
-      ...inferExports(exports),
-    ]
-      .filter(entry => !entry.endsWith('schema.ts'))),
+    ...[...inferExports(exports)].filter((entry) => !entry.endsWith('schema.ts')),
     'src/cli/entry.ts',
   ],
   deps: {
@@ -31,8 +30,7 @@ function inferExports(exports: Record<string, unknown>): Set<string> {
       if (value.endsWith('.mjs')) {
         entries.add(value.replace('./dist', './src').replace('.mjs', '.ts'))
       }
-    }
-    else if (typeof value === 'object' && value !== null) {
+    } else if (typeof value === 'object' && value !== null) {
       for (const entry of inferExports(value as Record<string, unknown>)) {
         entries.add(entry)
       }

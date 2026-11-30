@@ -8,64 +8,23 @@ export default defineConfig({
   description,
   srcExclude: ['adr/**'],
   head: [
-    [
-      'link',
-      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
-    ],
-    [
-      'meta',
-      { name: 'author', content: 'Johann Schopplich' },
-    ],
-    [
-      'meta',
-      { property: 'og:type', content: 'website' },
-    ],
-    [
-      'meta',
-      { property: 'og:url', content: ogUrl },
-    ],
-    [
-      'meta',
-      { property: 'og:title', content: name },
-    ],
-    [
-      'meta',
-      { property: 'og:description', content: description },
-    ],
-    [
-      'meta',
-      { property: 'og:image', content: ogImage },
-    ],
-    [
-      'meta',
-      { name: 'twitter:title', content: name },
-    ],
-    [
-      'meta',
-      { name: 'twitter:description', content: description },
-    ],
-    [
-      'meta',
-      { name: 'twitter:image', content: twitterImage },
-    ],
-    [
-      'meta',
-      { name: 'twitter:site', content: '@jschopplich' },
-    ],
-    [
-      'meta',
-      { name: 'twitter:creator', content: '@jschopplich' },
-    ],
-    [
-      'meta',
-      { name: 'twitter:card', content: 'summary_large_image' },
-    ],
+    ['link', { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
+    ['meta', { name: 'author', content: 'Johann Schopplich' }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:url', content: ogUrl }],
+    ['meta', { property: 'og:title', content: name }],
+    ['meta', { property: 'og:description', content: description }],
+    ['meta', { property: 'og:image', content: ogImage }],
+    ['meta', { name: 'twitter:title', content: name }],
+    ['meta', { name: 'twitter:description', content: description }],
+    ['meta', { name: 'twitter:image', content: twitterImage }],
+    ['meta', { name: 'twitter:site', content: '@jschopplich' }],
+    ['meta', { name: 'twitter:creator', content: '@jschopplich' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
   ],
 
   vite: {
-    plugins: [
-      UnoCSS(),
-    ],
+    plugins: [UnoCSS()],
   },
 
   themeConfig: {
@@ -87,7 +46,10 @@ export default defineConfig({
             text: 'Migration',
             items: [
               { text: 'From an Earlier Version', link: '/guide/migration' },
-              { text: 'From openapi-typescript and openapi-fetch', link: '/guide/migrating-from-openapi-typescript' },
+              {
+                text: 'From openapi-typescript and openapi-fetch',
+                link: '/guide/migrating-from-openapi-typescript',
+              },
             ],
           },
         ],
@@ -134,9 +96,7 @@ export default defineConfig({
           },
           {
             text: 'Type Helpers',
-            items: [
-              { text: 'OpenAPI', link: '/reference/openapi-type-helpers' },
-            ],
+            items: [{ text: 'OpenAPI', link: '/reference/openapi-type-helpers' }],
           },
         ],
       },
@@ -168,13 +128,13 @@ export default defineConfig({
       '/utilities/': utilitiesGuide(),
     },
 
-    socialLinks: [
-      { icon: 'github', link: github },
-    ],
+    socialLinks: [{ icon: 'github', link: github }],
 
     footer: {
-      message: 'Released under the <a href="https://opensource.org/licenses/MIT" target="_blank">MIT License</a>.',
-      copyright: 'Copyright © 2024-PRESENT <a href="https://github.com/johannschopplich" target="_blank">Johann Schopplich</a> & <a href="https://github.com/productdevbook" target="_blank">productdevbook</a>.<br>',
+      message:
+        'Released under the <a href="https://opensource.org/licenses/MIT" target="_blank">MIT License</a>.',
+      copyright:
+        'Copyright © 2024-PRESENT <a href="https://github.com/johannschopplich" target="_blank">Johann Schopplich</a> & <a href="https://github.com/productdevbook" target="_blank">productdevbook</a>.<br>',
     },
 
     search: {
@@ -215,7 +175,10 @@ function sidebarGuide(): DefaultTheme.SidebarItem[] {
       text: 'Migration',
       items: [
         { text: 'From an Earlier Version', link: '/guide/migration' },
-        { text: 'From openapi-typescript and openapi-fetch', link: '/guide/migrating-from-openapi-typescript' },
+        {
+          text: 'From openapi-typescript and openapi-fetch',
+          link: '/guide/migrating-from-openapi-typescript',
+        },
       ],
     },
   ]
@@ -225,9 +188,7 @@ function referenceGuide(): DefaultTheme.SidebarItem[] {
   return [
     {
       text: 'Reference',
-      items: [
-        { text: 'Overview', link: '/reference/' },
-      ],
+      items: [{ text: 'Overview', link: '/reference/' }],
     },
     {
       text: 'Methods',
@@ -248,9 +209,7 @@ function referenceGuide(): DefaultTheme.SidebarItem[] {
     },
     {
       text: 'Type Helpers',
-      items: [
-        { text: 'OpenAPI', link: '/reference/openapi-type-helpers' },
-      ],
+      items: [{ text: 'OpenAPI', link: '/reference/openapi-type-helpers' }],
     },
   ]
 }

@@ -3,14 +3,7 @@ import type { $Fetch, FetchOptions } from 'ofetch'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
-import {
-  defineHandler,
-  getQuery,
-  H3,
-  HTTPError,
-  readBody,
-  toNodeHandler,
-} from 'h3'
+import { defineHandler, getQuery, H3, HTTPError, readBody, toNodeHandler } from 'h3'
 import { ofetch } from 'ofetch'
 
 export const currentDir: string = fileURLToPath(new URL('.', import.meta.url))
@@ -37,7 +30,7 @@ export interface RecordingFetch {
  */
 export function createRecordingFetch(
   defaultOptions: FetchOptions = {},
-  respond: (request: RecordedRequest) => Response = request => Response.json(request),
+  respond: (request: RecordedRequest) => Response = (request) => Response.json(request),
 ): RecordingFetch {
   const requests: RecordedRequest[] = []
 
@@ -52,9 +45,7 @@ export function createRecordingFetch(
         query: Object.fromEntries(url.searchParams.entries()),
         method: request.method,
         headers: Object.fromEntries(request.headers.entries()),
-        body: text
-          ? JSON.parse(text)
-          : undefined,
+        body: text ? JSON.parse(text) : undefined,
       }
 
       requests.push(recorded)
@@ -96,8 +87,7 @@ export async function createListener(): Promise<Listener> {
           if (event.req.method !== 'DELETE') {
             body = await readBody(event).catch(() => ({}))
           }
-        }
-        catch {
+        } catch {
           throw new HTTPError({ statusCode: 400 })
         }
 
@@ -146,8 +136,9 @@ export async function createListener(): Promise<Listener> {
 
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
-    close: () => new Promise<void>((resolve, reject) => server.close(error => error
-      ? reject(error)
-      : resolve())),
+    close: () =>
+      new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      ),
   }
 }

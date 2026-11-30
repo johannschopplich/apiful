@@ -17,13 +17,11 @@ type MethodsExtensionBuilder = (client: ApiClient) => MethodsExtension
 import type { MethodsExtensionBuilder } from 'apiful'
 import { createClient, ofetchBuilder } from 'apiful'
 
-const logExtension = (client => ({
+const logExtension = ((client) => ({
   logDefaults() {
     console.log('Default fetch options:', client.defaultOptions)
   },
 })) satisfies MethodsExtensionBuilder
 
-const client = createClient()
-  .with(ofetchBuilder())
-  .with(logExtension)
+const client = createClient().with(ofetchBuilder()).with(logExtension)
 ```

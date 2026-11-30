@@ -1,10 +1,8 @@
 /** Splits a `$ref` into the document it points into, `null` for its own, and its decoded JSON pointer segments. */
-export function parseRef($ref: string): { uri: string | null, segments: string[] } {
+export function parseRef($ref: string): { uri: string | null; segments: string[] } {
   const [uri = '', pointer = ''] = $ref.split('#/')
   return {
-    uri: (uri.endsWith('#')
-      ? uri.slice(0, -1)
-      : uri) || null,
+    uri: (uri.endsWith('#') ? uri.slice(0, -1) : uri) || null,
     segments: pointer.split('/').map(unescapePointer).filter(Boolean),
   }
 }
@@ -22,14 +20,9 @@ function unescapePointer(segment: string): string {
 export function createRef(parts: (number | string | undefined)[]): string {
   let ref = '#'
   for (const part of parts) {
-    if (part === undefined || part === '')
-      continue
+    if (part === undefined || part === '') continue
     const { segments } = parseRef(String(part))
-    for (const segment of segments.length
-      ? segments
-      : [
-          String(part),
-        ])
+    for (const segment of segments.length ? segments : [String(part)])
       ref += `/${escapePointer(segment)}`
   }
   return ref

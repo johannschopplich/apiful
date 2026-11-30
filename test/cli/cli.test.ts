@@ -88,9 +88,9 @@ describe('apiful CLI', () => {
       const { exitCode } = await runCli(['generate', `--root=${directory}`])
 
       expect(exitCode).toBe(0)
-      await expect(fsp.readFile(path.join(directory, 'apiful.d.ts'), 'utf-8'))
-        .resolves
-        .toContain(`declare module 'apiful/schema/petStore'`)
+      await expect(fsp.readFile(path.join(directory, 'apiful.d.ts'), 'utf-8')).resolves.toContain(
+        `declare module 'apiful/schema/petStore'`,
+      )
     })
 
     it('reads a schema given as a file URL', async () => {
@@ -130,7 +130,9 @@ describe('apiful CLI', () => {
     })
 
     it('exits with code 1 for a configuration file exporting a function', async () => {
-      const directory = createDirectory({ 'apiful.config.ts': `export default () => ({ services: {} })\n` })
+      const directory = createDirectory({
+        'apiful.config.ts': `export default () => ({ services: {} })\n`,
+      })
 
       const { exitCode, stderr } = await runCli(['generate', `--root=${directory}`])
 
@@ -139,7 +141,9 @@ describe('apiful CLI', () => {
     })
 
     it('reports a configuration file importing a missing module without a stack trace', async () => {
-      const directory = createDirectory({ 'apiful.config.ts': `import './missing'\nexport default {}\n` })
+      const directory = createDirectory({
+        'apiful.config.ts': `import './missing'\nexport default {}\n`,
+      })
 
       const { exitCode, stderr } = await runCli(['generate', `--root=${directory}`])
 
@@ -193,9 +197,9 @@ describe('apiful CLI', () => {
       const { exitCode } = await runCli(['generate', `--root=${directory}`, '--check'])
 
       expect(exitCode).toBe(1)
-      await expect(fsp.readFile(path.join(directory, 'apiful.d.ts'), 'utf-8'))
-        .resolves
-        .toContain('apiful/schema/stale')
+      await expect(fsp.readFile(path.join(directory, 'apiful.d.ts'), 'utf-8')).resolves.toContain(
+        'apiful/schema/stale',
+      )
     })
 
     it('--check passes for generated types that are already current', async () => {
@@ -233,12 +237,16 @@ describe('apiful CLI', () => {
         'schemas/pet-store.json': SCHEMA,
       })
 
-      const { exitCode } = await runCli(['generate', `--root=${directory}`, '--outfile=types/nested/api.d.ts'])
+      const { exitCode } = await runCli([
+        'generate',
+        `--root=${directory}`,
+        '--outfile=types/nested/api.d.ts',
+      ])
 
       expect(exitCode).toBe(0)
-      await expect(fsp.readFile(path.join(directory, 'types/nested/api.d.ts'), 'utf-8'))
-        .resolves
-        .toContain(`declare module 'apiful/schema/petStore'`)
+      await expect(
+        fsp.readFile(path.join(directory, 'types/nested/api.d.ts'), 'utf-8'),
+      ).resolves.toContain(`declare module 'apiful/schema/petStore'`)
     })
 
     it('--check reports a fragment the configuration no longer lists', async () => {
@@ -249,7 +257,10 @@ describe('apiful CLI', () => {
 
       await runCli(['generate', `--root=${directory}`, '--outdir=generated'])
       const stalePath = path.join(directory, 'generated/schema/removedService.d.ts')
-      await fsp.writeFile(stalePath, `${GENERATED_FILE_HEADER}declare module 'apiful/schema/removedService' {}\n`)
+      await fsp.writeFile(
+        stalePath,
+        `${GENERATED_FILE_HEADER}declare module 'apiful/schema/removedService' {}\n`,
+      )
 
       const { exitCode, stderr } = await runCli([
         'generate',
@@ -271,7 +282,10 @@ describe('apiful CLI', () => {
 
       const { exitCode } = await runCli(['generate', `--root=${directory}`, '--outdir=generated'])
       const entry = await fsp.readFile(path.join(directory, 'generated/apiful.d.ts'), 'utf-8')
-      const fragment = await fsp.readFile(path.join(directory, 'generated/schema/petStore.d.ts'), 'utf-8')
+      const fragment = await fsp.readFile(
+        path.join(directory, 'generated/schema/petStore.d.ts'),
+        'utf-8',
+      )
 
       expect(exitCode).toBe(0)
       expect(entry).toContain('/// <reference path="schema/petStore.d.ts" />')
@@ -287,9 +301,9 @@ describe('apiful CLI', () => {
 
       await runCli(['generate', `--root=${directory}`, '--outdir=types'])
 
-      await expect(fsp.readFile(path.join(directory, 'types/handwritten.ts'), 'utf-8'))
-        .resolves
-        .toContain('keep')
+      await expect(
+        fsp.readFile(path.join(directory, 'types/handwritten.ts'), 'utf-8'),
+      ).resolves.toContain('keep')
     })
 
     it('deletes the fragment of a service the configuration no longer lists', async () => {
@@ -302,12 +316,12 @@ describe('apiful CLI', () => {
 
       await runCli(['generate', `--root=${directory}`, '--outdir=generated'])
 
-      await expect(fsp.readFile(path.join(directory, 'generated/schema/removedService.d.ts'), 'utf-8'))
-        .rejects
-        .toThrow()
-      await expect(fsp.readFile(path.join(directory, 'generated/schema/handwritten.d.ts'), 'utf-8'))
-        .resolves
-        .toContain('my-own')
+      await expect(
+        fsp.readFile(path.join(directory, 'generated/schema/removedService.d.ts'), 'utf-8'),
+      ).rejects.toThrow()
+      await expect(
+        fsp.readFile(path.join(directory, 'generated/schema/handwritten.d.ts'), 'utf-8'),
+      ).resolves.toContain('my-own')
     })
 
     // Runs against the repository, not a throwaway directory, so a fixture that has drifted

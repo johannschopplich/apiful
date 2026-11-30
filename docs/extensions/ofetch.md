@@ -7,8 +7,9 @@ Add it to your client:
 ```ts
 import { createClient, ofetchBuilder } from 'apiful'
 
-const client = createClient({ baseURL: 'https://jsonplaceholder.typicode.com' })
-  .with(ofetchBuilder())
+const client = createClient({ baseURL: 'https://jsonplaceholder.typicode.com' }).with(
+  ofetchBuilder(),
+)
 ```
 
 The client now takes the same arguments as [ofetch](https://github.com/unjs/ofetch):

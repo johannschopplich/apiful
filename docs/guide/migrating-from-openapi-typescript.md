@@ -13,18 +13,20 @@ APIful replaces both packages: [`apiful generate`](/guide/cli) writes `paths` an
 Install APIful, and remove `openapi-typescript` and `openapi-fetch` once nothing imports them anymore:
 
 ::: code-group
-  ```bash [pnpm]
-  pnpm add apiful
-  pnpm remove openapi-typescript openapi-fetch
-  ```
-  ```bash [yarn]
-  yarn add apiful
-  yarn remove openapi-typescript openapi-fetch
-  ```
-  ```bash [npm]
-  npm install apiful
-  npm uninstall openapi-typescript openapi-fetch
-  ```
+```bash [pnpm]
+pnpm add apiful
+pnpm remove openapi-typescript openapi-fetch
+```
+
+```bash [yarn]
+yarn add apiful
+yarn remove openapi-typescript openapi-fetch
+```
+
+```bash [npm]
+npm install apiful
+npm uninstall openapi-typescript openapi-fetch
+```
 :::
 
 `apiful generate` requires Node 24 or later, and APIful's types require TypeScript 5.9 or later – see [Install APIful](/guide/getting-started#install-apiful).
@@ -47,12 +49,13 @@ export default defineApifulConfig({
 `apiful generate` then replaces the openapi-typescript call:
 
 ::: code-group
-  ```sh [openapi-typescript]
-  npx openapi-typescript ./openapi/pet-store.yaml -o ./src/types/pet-store.d.ts
-  ```
-  ```sh [APIful]
-  npx apiful generate
-  ```
+```sh [openapi-typescript]
+npx openapi-typescript ./openapi/pet-store.yaml -o ./src/types/pet-store.d.ts
+```
+
+```sh [APIful]
+npx apiful generate
+```
 :::
 
 `schema` takes a file path, a URL, a document object, or a function resolving to one. The command writes `apiful.d.ts` next to the configuration – commit it, and [run `--check` in CI](/guide/cli#keep-generated-types-current) to catch it going stale. `--outdir` [writes the entry and each fragment to a file of its own](/guide/cli#split-the-output-into-files).
@@ -76,14 +79,14 @@ import type { components, paths } from 'apiful/schema/petStore' // [!code ++]
 
 `apiful/schema` exports a set of helpers per service, named after it, that shorten the lookups you wrote against `paths`:
 
-| openapi-typescript | APIful |
-| --- | --- |
-| `components['schemas']['Pet']` | `PetStoreModel<'Pet'>` |
-| `paths['/pet/{petId}']['get']['parameters']['path']` | `PetStore<'/pet/{petId}', 'get'>['path']` |
-| `paths['/pet/findByStatus']['get']['parameters']['query']` | `PetStore<'/pet/findByStatus', 'get'>['query']` |
-| `paths['/pet']['post']['requestBody']['content']['application/json']` | `PetStore<'/pet', 'post'>['operation']['requestBody']['content']['application/json']` |
-| `paths['/pet/{petId}']['get']['responses'][200]['content']['application/json']` | `PetStore<'/pet/{petId}', 'get'>['response']` |
-| `operations['getPetById']` | `PetStore<'/pet/{petId}', 'get'>['operation']` |
+| openapi-typescript                                                              | APIful                                                                                |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `components['schemas']['Pet']`                                                  | `PetStoreModel<'Pet'>`                                                                |
+| `paths['/pet/{petId}']['get']['parameters']['path']`                            | `PetStore<'/pet/{petId}', 'get'>['path']`                                             |
+| `paths['/pet/findByStatus']['get']['parameters']['query']`                      | `PetStore<'/pet/findByStatus', 'get'>['query']`                                       |
+| `paths['/pet']['post']['requestBody']['content']['application/json']`           | `PetStore<'/pet', 'post'>['operation']['requestBody']['content']['application/json']` |
+| `paths['/pet/{petId}']['get']['responses'][200]['content']['application/json']` | `PetStore<'/pet/{petId}', 'get'>['response']`                                         |
+| `operations['getPetById']`                                                      | `PetStore<'/pet/{petId}', 'get'>['operation']`                                        |
 
 `response` and `request` take no status code or media type – `request` unites the bodies of every media type the operation accepts, so the table indexes `operation` for the JSON body of `/pet` alone. [OpenAPI Type Helpers](/reference/openapi-type-helpers#core-type-properties) covers what each property resolves to, and the other helpers, such as `PetStoreApiPaths` for the union of every path.
 
@@ -103,19 +106,20 @@ export type Category = PetStoreModel<'Category'>
 [`createOpenAPIClient`](/reference/create-openapi-client) takes the service name where openapi-fetch took the `paths` type:
 
 ::: code-group
-  ```ts [openapi-fetch]
-  import type { paths } from './types/pet-store'
-  import createClient from 'openapi-fetch'
+```ts [openapi-fetch]
+import type { paths } from './types/pet-store'
+import createClient from 'openapi-fetch'
 
-  const client = createClient<paths>({ baseUrl: 'https://petstore3.swagger.io/api/v3' })
-  ```
-  ```ts [APIful]
-  import { createOpenAPIClient } from 'apiful/openapi'
+const client = createClient<paths>({ baseUrl: 'https://petstore3.swagger.io/api/v3' })
+```
 
-  const petStore = createOpenAPIClient<'petStore'>({
-    baseURL: 'https://petstore3.swagger.io/api/v3',
-  })
-  ```
+```ts [APIful]
+import { createOpenAPIClient } from 'apiful/openapi'
+
+const petStore = createOpenAPIClient<'petStore'>({
+  baseURL: 'https://petstore3.swagger.io/api/v3',
+})
+```
 :::
 
 The options are ofetch's, so `baseUrl` becomes `baseURL`. A name that is not in your configuration fails to compile. For a client that also carries other extensions, chain the [OpenAPI extension](/extensions/openapi) onto `createClient` with `openAPIBuilder<'petStore'>()` instead – the types are the same.
@@ -125,32 +129,33 @@ The options are ofetch's, so `baseUrl` becomes `baseURL`. A name that is not in 
 The client is a function. The path comes first, the method moves into the options, and the parameters move up a level:
 
 ::: code-group
-  ```ts [openapi-fetch]
-  const { data } = await client.GET('/pet/{petId}', {
-    params: {
-      path: { petId: 1 }
-    },
-  })
-  ```
-  ```ts [APIful]
-  const pet = await petStore('/pet/{petId}', {
-    method: 'GET',
+```ts [openapi-fetch]
+const { data } = await client.GET('/pet/{petId}', {
+  params: {
     path: { petId: 1 },
-  })
-  ```
+  },
+})
+```
+
+```ts [APIful]
+const pet = await petStore('/pet/{petId}', {
+  method: 'GET',
+  path: { petId: 1 },
+})
+```
 :::
 
-| openapi-fetch | APIful |
-| --- | --- |
-| `client.GET(path, …)` | `petStore(path, { method: 'GET', … })` |
-| `params.path` | `path` |
-| `params.query` | `query` |
-| `params.header` | `headers` |
-| `params.cookie` | No counterpart – set a `Cookie` header |
-| `body` | `body` |
-| `parseAs` | [`responseType`](#read-other-formats-with-responsetype) |
-| `querySerializer` | [`onRequest` hook](/extensions/openapi#serialize-query-parameters) |
-| `client.use(middleware)` | [ofetch hooks](#move-middleware-to-ofetch-hooks) |
+| openapi-fetch            | APIful                                                             |
+| ------------------------ | ------------------------------------------------------------------ |
+| `client.GET(path, …)`    | `petStore(path, { method: 'GET', … })`                             |
+| `params.path`            | `path`                                                             |
+| `params.query`           | `query`                                                            |
+| `params.header`          | `headers`                                                          |
+| `params.cookie`          | No counterpart – set a `Cookie` header                             |
+| `body`                   | `body`                                                             |
+| `parseAs`                | [`responseType`](#read-other-formats-with-responsetype)            |
+| `querySerializer`        | [`onRequest` hook](/extensions/openapi#serialize-query-parameters) |
+| `client.use(middleware)` | [ofetch hooks](#move-middleware-to-ofetch-hooks)                   |
 
 `method` can be left out where the path declares `get`, and a body is typed from the operation – the OpenAPI extension covers [which options a call needs](/extensions/openapi#call-an-endpoint) and [how a body is sent](/extensions/openapi#send-a-request-body):
 
@@ -170,29 +175,31 @@ const pet = await petStore('/pet', {
 openapi-fetch resolves a request to `{ data, error, response }`. An APIful client resolves to the body of the success response, and a 4xx or 5xx response throws a `FetchError` from ofetch, with the parsed body on `data`. `FetchResponseError` types that body from the OpenAPI document:
 
 ::: code-group
-  ```ts [openapi-fetch]
-  const { data, error } = await client.GET('/pet/{petId}', {
-    params: {
-      path: { petId: 1 }
-    },
-  })
-  if (error) {
-    // …
-  }
-  ```
-  ```ts [APIful]
-  import type { FetchResponseError } from 'apiful/openapi'
-  import type { PetStore } from 'apiful/schema'
+```ts [openapi-fetch]
+const { data, error } = await client.GET('/pet/{petId}', {
+  params: {
+    path: { petId: 1 },
+  },
+})
+if (error) {
+  // …
+}
+```
 
-  try {
-    const pet = await petStore('/pet/{petId}', {
-      path: { petId: 1 }
-    })
-  }
-  catch (caught) {
-    const { status, data } = caught as FetchResponseError<PetStore<'/pet/{petId}', 'get'>['operation']>
-  }
-  ```
+```ts [APIful]
+import type { FetchResponseError } from 'apiful/openapi'
+import type { PetStore } from 'apiful/schema'
+
+try {
+  const pet = await petStore('/pet/{petId}', {
+    path: { petId: 1 },
+  })
+} catch (caught) {
+  const { status, data } = caught as FetchResponseError<
+    PetStore<'/pet/{petId}', 'get'>['operation']
+  >
+}
+```
 :::
 
 For the error body on its own – what openapi-fetch typed as `error` – use `PetStore<'/pet/{petId}', 'get'>['error']`. The OpenAPI extension explains [the cast and the error types](/extensions/openapi#catch-error-responses).
@@ -202,25 +209,26 @@ For the error body on its own – what openapi-fetch typed as `error` – use `P
 Hooks go into the client options rather than through `client.use()`, and run on every request. A hook mutates the request options in place rather than returning a new `Request`:
 
 ::: code-group
-  ```ts [openapi-fetch]
-  client.use({
-    onRequest({ request }) {
-      request.headers.set('Authorization', `Bearer ${getAuthToken()}`)
-      return request
-    },
-  })
-  ```
-  ```ts [APIful]
-  const petStore = createOpenAPIClient<'petStore'>({
-    baseURL: 'https://petstore3.swagger.io/api/v3',
-    onRequest({ options }) {
-      options.headers.set('Authorization', `Bearer ${getAuthToken()}`)
-    },
-    onResponseError({ response }) {
-      console.error(response.status, response._data)
-    },
-  })
-  ```
+```ts [openapi-fetch]
+client.use({
+  onRequest({ request }) {
+    request.headers.set('Authorization', `Bearer ${getAuthToken()}`)
+    return request
+  },
+})
+```
+
+```ts [APIful]
+const petStore = createOpenAPIClient<'petStore'>({
+  baseURL: 'https://petstore3.swagger.io/api/v3',
+  onRequest({ options }) {
+    options.headers.set('Authorization', `Bearer ${getAuthToken()}`)
+  },
+  onResponseError({ response }) {
+    console.error(response.status, response._data)
+  },
+})
+```
 :::
 
 ofetch has four hooks: `onRequest`, `onRequestError`, `onResponse`, and `onResponseError`. A hook passed to a single call replaces the client's hook of the same name rather than running after it. [Authenticating Requests](/cookbook/authentication) builds a token refresh on them.

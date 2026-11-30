@@ -26,7 +26,9 @@ export interface ClientFactoryOptions {
  * A client typed after the extensions `with` added to it: the call signature and properties of
  * its latest handler extension, and the methods of every methods extension.
  */
-export type ApiClient<Handler = unknown, Methods = unknown> = ApiClientBase<Handler, Methods> & Handler & Methods
+export type ApiClient<Handler = unknown, Methods = unknown> = ApiClientBase<Handler, Methods> &
+  Handler &
+  Methods
 
 interface ApiClientBase<Handler, Methods> extends Function {
   defaultOptions: FetchOptions
@@ -34,8 +36,8 @@ interface ApiClientBase<Handler, Methods> extends Function {
   with: <Extension extends ApiExtension>(
     createExtension: (client: ApiClient<Handler, Methods>) => Extension,
   ) => [Extension] extends [HandlerExtension]
-    // A handler extension takes the place of the previous one, as it does at runtime.
-    ? ApiClient<Extension, Methods>
+    ? // A handler extension takes the place of the previous one, as it does at runtime.
+      ApiClient<Extension, Methods>
     : ApiClient<Handler, Methods & Extension>
 }
 
@@ -44,13 +46,21 @@ export function createClient(
   { fetch = ofetch.create(defaultOptions) }: ClientFactoryOptions = {},
 ): ApiClient {
   const client = (() => {
-    throw new TypeError('This client cannot make requests. Add a handler extension, such as `createClient().with(ofetchBuilder())`.')
+    throw new TypeError(
+      'This client cannot make requests. Add a handler extension, such as `createClient().with(ofetchBuilder())`.',
+    )
   }) as unknown as ApiClient
 
   client.defaultOptions = defaultOptions
   client.fetch = fetch
 
-  client.with = (createExtension => addExtension(client, Object.create(null), undefined, createExtension(client))) as ApiClient['with']
+  client.with = ((createExtension) =>
+    addExtension(
+      client,
+      Object.create(null),
+      undefined,
+      createExtension(client),
+    )) as ApiClient['with']
 
   return client
 }
@@ -65,10 +75,12 @@ function addExtension(
   handler: Fn | undefined,
   extension: ApiExtension,
 ): ApiClient {
-  const nextExtensions: Record<PropertyKey, unknown> = Object.assign(Object.create(null), extensions)
+  const nextExtensions: Record<PropertyKey, unknown> = Object.assign(
+    Object.create(null),
+    extensions,
+  )
 
-  if (typeof extension === 'function')
-    return createExtendedClient(base, nextExtensions, extension)
+  if (typeof extension === 'function') return createExtendedClient(base, nextExtensions, extension)
 
   for (const key of Object.keys(extension)) {
     nextExtensions[key] = extension[key]
@@ -94,11 +106,9 @@ function createExtendedClient(
 
   client = new Proxy(base, {
     get(target, prop, receiver) {
-      if (prop === 'with')
-        return withExtension
+      if (prop === 'with') return withExtension
 
-      if (prop in extensions)
-        return extensions[prop]
+      if (prop in extensions) return extensions[prop]
 
       if (CLIENT_MEMBERS.has(prop) || handler === undefined)
         return Reflect.get(target, prop, receiver)
@@ -119,8 +129,7 @@ function createExtendedClient(
       return Reflect.set(target, prop, value, receiver)
     },
     apply(target, thisArg, args) {
-      if (handler !== undefined)
-        return handler(...args)
+      if (handler !== undefined) return handler(...args)
 
       return Reflect.apply(target, thisArg, args)
     },

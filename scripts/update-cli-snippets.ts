@@ -41,5 +41,8 @@ async function capture(fileName: string, argv: string[]): Promise<void> {
 
   const transcript = [stdout, stderr].filter(Boolean).join('').trimEnd()
   // Help opens with `name vX.Y.Z`, which would otherwise rewrite the help snippets on every release.
-  await fsp.writeFile(path.join(snippetDir, fileName), `${transcript.replace(` v${pkg.version}`, '')}\n`)
+  await fsp.writeFile(
+    path.join(snippetDir, fileName),
+    `${transcript.replace(` v${pkg.version}`, '')}\n`,
+  )
 }

@@ -18,21 +18,27 @@ let importCount = 0
  * TypeScript configuration itself, so it may only use erasable syntax.
  */
 export async function loadConfig(rootDir: string): Promise<Partial<ApifulConfig>> {
-  const configPath = CONFIG_FILE_NAMES
-    .map(fileName => path.resolve(rootDir, fileName))
-    .find(filePath => existsSync(filePath))
+  const configPath = CONFIG_FILE_NAMES.map((fileName) => path.resolve(rootDir, fileName)).find(
+    (filePath) => existsSync(filePath),
+  )
 
   if (!configPath) {
     const [preferredFileName, ...otherFileNames] = CONFIG_FILE_NAMES
-    const otherExtensions = otherFileNames.map(fileName => `\`${path.extname(fileName)}\``).join(', ')
-    throw new CliError(`No configuration file found in \`${rootDir}\` – create an \`${preferredFileName}\` (or ${otherExtensions}) file`)
+    const otherExtensions = otherFileNames
+      .map((fileName) => `\`${path.extname(fileName)}\``)
+      .join(', ')
+    throw new CliError(
+      `No configuration file found in \`${rootDir}\` – create an \`${preferredFileName}\` (or ${otherExtensions}) file`,
+    )
   }
 
   // A unique query string bypasses the module cache, so a second run in the same process
   // reads the file as it is now.
   const configUrl = `${pathToFileURL(configPath).href}?apiful=${++importCount}`
   const configFileName = path.basename(configPath)
-  const { default: config } = await (import(/* @vite-ignore */ configUrl) as Promise<{ default?: Partial<ApifulConfig> }>).catch((error) => {
+  const { default: config } = await (
+    import(/* @vite-ignore */ configUrl) as Promise<{ default?: Partial<ApifulConfig> }>
+  ).catch((error) => {
     throw new CliError(`Configuration file \`${configFileName}\` failed to load`, { cause: error })
   })
 
@@ -41,7 +47,9 @@ export async function loadConfig(rootDir: string): Promise<Partial<ApifulConfig>
   }
 
   if (typeof config === 'function') {
-    throw new CliError(`Configuration file \`${configFileName}\` exports a function – export the configuration object instead`)
+    throw new CliError(
+      `Configuration file \`${configFileName}\` exports a function – export the configuration object instead`,
+    )
   }
 
   return config

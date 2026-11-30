@@ -33,7 +33,10 @@ export function fragmentDirectoryFor(rootDir: string, outdir: string): string {
 }
 
 /** Decides everything a run would change on disk, without touching any of it. */
-export function planGeneration(generatedTypes: GeneratedTypes, options: PlanOptions): GenerationPlan {
+export function planGeneration(
+  generatedTypes: GeneratedTypes,
+  options: PlanOptions,
+): GenerationPlan {
   const { outdir } = options
 
   return outdir
@@ -56,10 +59,8 @@ export function findDrift(
   for (const [filePath, contents] of files) {
     const current = currentContents.get(filePath)
 
-    if (current === undefined)
-      drift.push(`missing: ${path.relative(rootDir, filePath)}`)
-    else if (current !== contents)
-      drift.push(`out of date: ${path.relative(rootDir, filePath)}`)
+    if (current === undefined) drift.push(`missing: ${path.relative(rootDir, filePath)}`)
+    else if (current !== contents) drift.push(`out of date: ${path.relative(rootDir, filePath)}`)
   }
 
   for (const filePath of removals)
@@ -68,7 +69,10 @@ export function findDrift(
   return drift
 }
 
-function planSingleFileOutput(generatedTypes: GeneratedTypes, { rootDir, outfile }: PlanOptions): GenerationPlan {
+function planSingleFileOutput(
+  generatedTypes: GeneratedTypes,
+  { rootDir, outfile }: PlanOptions,
+): GenerationPlan {
   const outfilePath = path.resolve(rootDir, outfile || DEFAULT_OUTFILE)
   const serviceCount = Object.keys(generatedTypes.fragments).length
 
@@ -77,9 +81,7 @@ function planSingleFileOutput(generatedTypes: GeneratedTypes, { rootDir, outfile
       [outfilePath, `${GENERATED_FILE_HEADER}${joinGeneratedTypes(generatedTypes)}`],
     ]),
     removals: [],
-    directories: [
-      path.dirname(outfilePath),
-    ],
+    directories: [path.dirname(outfilePath)],
     summary: `Generated types written to \`${path.relative(rootDir, outfilePath)}\` (${serviceCount} ${pluralizeServices(serviceCount)})`,
   }
 }
@@ -87,9 +89,7 @@ function planSingleFileOutput(generatedTypes: GeneratedTypes, { rootDir, outfile
 /** Joins the entry and the per-service fragments into the single file an `outfile` run writes. */
 function joinGeneratedTypes({ entry, fragments }: GeneratedTypes): string {
   const fragmentContent = Object.values(fragments).join('\n\n')
-  return fragmentContent
-    ? `${entry}\n${fragmentContent}`
-    : entry
+  return fragmentContent ? `${entry}\n${fragmentContent}` : entry
 }
 
 function planFragmentedOutput(
@@ -110,12 +110,17 @@ function planFragmentedOutput(
 
     fragmentFileNames.push(fileName)
     files.set(fragmentPath, `${GENERATED_FILE_HEADER}${contents}`)
-    references.push(`/// <reference path="${toReferencePath(path.dirname(entryFilePath), fragmentPath)}" />`)
+    references.push(
+      `/// <reference path="${toReferencePath(path.dirname(entryFilePath), fragmentPath)}" />`,
+    )
   }
 
-  files.set(entryFilePath, references.length > 0
-    ? `${GENERATED_FILE_HEADER}${references.join('\n')}\n\n${entry}`
-    : `${GENERATED_FILE_HEADER}${entry}`)
+  files.set(
+    entryFilePath,
+    references.length > 0
+      ? `${GENERATED_FILE_HEADER}${references.join('\n')}\n\n${entry}`
+      : `${GENERATED_FILE_HEADER}${entry}`,
+  )
 
   const relativeOutdir = path.relative(rootDir, outputDir) || '.'
   const fragmentCount = fragmentFileNames.length
@@ -123,9 +128,7 @@ function planFragmentedOutput(
   return {
     files,
     removals: findStaleFragments(fragmentDir, existingFragments, fragmentFileNames),
-    directories: fragmentCount > 0
-      ? [fragmentDir]
-      : [outputDir],
+    directories: fragmentCount > 0 ? [fragmentDir] : [outputDir],
     summary: `Generated types written to \`${relativeOutdir}/\` (entry + ${fragmentCount} ${pluralizeServices(fragmentCount)})`,
   }
 }
@@ -144,11 +147,9 @@ function findStaleFragments(
   const stale: string[] = []
 
   for (const [fileName, contents] of existingFragments ?? []) {
-    if (!fileName.endsWith('.d.ts') || current.has(fileName))
-      continue
+    if (!fileName.endsWith('.d.ts') || current.has(fileName)) continue
 
-    if (contents.startsWith(GENERATED_FILE_HEADER))
-      stale.push(path.join(fragmentDir, fileName))
+    if (contents.startsWith(GENERATED_FILE_HEADER)) stale.push(path.join(fragmentDir, fileName))
   }
 
   return stale
@@ -159,7 +160,5 @@ function toReferencePath(from: string, to: string): string {
 }
 
 function pluralizeServices(count: number): string {
-  return count === 1
-    ? 'service'
-    : 'services'
+  return count === 1 ? 'service' : 'services'
 }

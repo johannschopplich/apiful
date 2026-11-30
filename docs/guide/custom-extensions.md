@@ -18,9 +18,8 @@ A handler extension is the function the client becomes. [ofetch](https://github.
 import type { HandlerExtensionBuilder } from 'apiful'
 import { ofetch } from 'ofetch'
 
-const callableExtension = (
-  client => ofetch.create(client.defaultOptions)
-) satisfies HandlerExtensionBuilder
+const callableExtension = ((client) =>
+  ofetch.create(client.defaultOptions)) satisfies HandlerExtensionBuilder
 ```
 
 Add it to a client, and the client is callable:
@@ -28,8 +27,7 @@ Add it to a client, and the client is callable:
 ```ts
 import { createClient } from 'apiful'
 
-const client = createClient({ baseURL: 'https://api.example.com' })
-  .with(callableExtension)
+const client = createClient({ baseURL: 'https://api.example.com' }).with(callableExtension)
 
 const response = await client('/users')
 ```
@@ -43,14 +41,13 @@ A methods extension is an object, and every entry becomes a method on the client
 ```ts
 import type { MethodsExtensionBuilder } from 'apiful'
 
-const logExtension = (client => ({
+const logExtension = ((client) => ({
   logDefaults() {
     console.log('Default fetch options:', client.defaultOptions)
   },
 })) satisfies MethodsExtensionBuilder
 
-const extendedClient = client
-  .with(logExtension)
+const extendedClient = client.with(logExtension)
 
 extendedClient.logDefaults() // Default fetch options: { baseURL: 'https://api.example.com' }
 ```
@@ -66,11 +63,12 @@ import { createClient, openAPIBuilder } from 'apiful'
 
 const api = createClient({ baseURL: 'https://petstore3.swagger.io/api/v3' })
   .with(openAPIBuilder<'petStore'>())
-  .with(client => ({
-    pet: (petId: number) => client('/pet/{petId}', {
-      method: 'GET',
-      path: { petId }
-    }),
+  .with((client) => ({
+    pet: (petId: number) =>
+      client('/pet/{petId}', {
+        method: 'GET',
+        path: { petId },
+      }),
   }))
 
 const pet = await api.pet(1)
@@ -84,10 +82,11 @@ import type { OpenAPIClient, ServicePaths } from 'apiful/openapi'
 
 function petMethods(client: OpenAPIClient<ServicePaths<'petStore'>>) {
   return {
-    pet: (petId: number) => client('/pet/{petId}', {
-      method: 'GET',
-      path: { petId }
-    }),
+    pet: (petId: number) =>
+      client('/pet/{petId}', {
+        method: 'GET',
+        path: { petId },
+      }),
   }
 }
 

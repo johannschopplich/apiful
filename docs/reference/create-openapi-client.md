@@ -30,10 +30,7 @@ A 4xx or 5xx response throws, and [`FetchResponseError`](/extensions/openapi#cat
 declare function createOpenAPIClient<
   Service extends keyof OpenAPIServiceRepository,
   Paths = ServicePaths<Service>,
->(
-  defaultOptions?: FetchOptions,
-  factoryOptions?: ClientFactoryOptions
-): OpenAPIClient<Paths>
+>(defaultOptions?: FetchOptions, factoryOptions?: ClientFactoryOptions): OpenAPIClient<Paths>
 ```
 
 `ClientFactoryOptions` is the same as for [`createClient`](/reference/create-client#type-definition).

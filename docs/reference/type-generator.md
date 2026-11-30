@@ -36,7 +36,7 @@ declare class GenerationError extends Error {}
 
 declare function generateTypes(
   services: Record<string, ServiceOptions>,
-  options?: GenerateTypesOptions
+  options?: GenerateTypesOptions,
 ): Promise<GeneratedTypes>
 ```
 
@@ -56,8 +56,7 @@ let types: string
 try {
   const document = await loadOpenAPIDocument('openapi/pet-store.yaml')
   types = generateDocumentTypes(document)
-}
-catch (error) {
+} catch (error) {
   console.error('Failed to generate the Petstore types', error)
   types = EMPTY_DOCUMENT_TYPES
 }
@@ -80,7 +79,7 @@ interface LoadOpenAPIDocumentOptions {
 
 declare function loadOpenAPIDocument(
   source: OpenAPIDocumentSource,
-  options?: LoadOpenAPIDocumentOptions
+  options?: LoadOpenAPIDocumentOptions,
 ): Promise<OpenAPIDocument>
 
 declare function generateDocumentTypes(document: OpenAPIDocument): string
@@ -126,6 +125,6 @@ interface TypeHelperIdentifiers {
 
 declare function generateTypeHelpers(
   serviceName: string,
-  identifiers: TypeHelperIdentifiers
+  identifiers: TypeHelperIdentifiers,
 ): string
 ```

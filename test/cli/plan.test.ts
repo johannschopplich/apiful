@@ -23,11 +23,7 @@ describe('planGeneration', () => {
   it('writes the entry and every fragment to apiful.d.ts under the root', () => {
     const { files } = planGeneration(DTS, { rootDir: ROOT })
 
-    expect([
-      ...files.keys(),
-    ]).toEqual([
-      path.join(ROOT, 'apiful.d.ts'),
-    ])
+    expect([...files.keys()]).toEqual([path.join(ROOT, 'apiful.d.ts')])
     expect(files.get(path.join(ROOT, 'apiful.d.ts'))).toBe(
       `${GENERATED_FILE_HEADER}${DTS.entry}\n${DTS.fragments.petStore}\n\n${DTS.fragments.testEcho}`,
     )
@@ -40,60 +36,63 @@ describe('planGeneration', () => {
   })
 
   it('resolves --outfile against the root and names its parent as a directory to create', () => {
-    const { files, directories } = planGeneration(DTS, { rootDir: ROOT, outfile: 'types/nested/api.d.ts' })
+    const { files, directories } = planGeneration(DTS, {
+      rootDir: ROOT,
+      outfile: 'types/nested/api.d.ts',
+    })
 
-    expect([
-      ...files.keys(),
-    ]).toEqual([
-      path.join(ROOT, 'types/nested/api.d.ts'),
-    ])
-    expect(directories).toEqual([
-      path.join(ROOT, 'types/nested'),
-    ])
+    expect([...files.keys()]).toEqual([path.join(ROOT, 'types/nested/api.d.ts')])
+    expect(directories).toEqual([path.join(ROOT, 'types/nested')])
   })
 
   it('summarizes the outfile path with the service count pluralized', () => {
-    expect(planGeneration(DTS, { rootDir: ROOT }).summary)
-      .toBe('Generated types written to `apiful.d.ts` (2 services)')
-    expect(planGeneration(SINGLE_SERVICE_DTS, { rootDir: ROOT }).summary)
-      .toBe('Generated types written to `apiful.d.ts` (1 service)')
+    expect(planGeneration(DTS, { rootDir: ROOT }).summary).toBe(
+      'Generated types written to `apiful.d.ts` (2 services)',
+    )
+    expect(planGeneration(SINGLE_SERVICE_DTS, { rootDir: ROOT }).summary).toBe(
+      'Generated types written to `apiful.d.ts` (1 service)',
+    )
   })
 
   it('writes one fragment per service with --outdir', () => {
     const { files } = planGeneration(DTS, { rootDir: ROOT, outdir: 'generated' })
 
-    expect(files.get(path.join(ROOT, 'generated/schema/petStore.d.ts')))
-      .toBe(`${GENERATED_FILE_HEADER}${DTS.fragments.petStore}`)
-    expect(files.get(path.join(ROOT, 'generated/schema/testEcho.d.ts')))
-      .toBe(`${GENERATED_FILE_HEADER}${DTS.fragments.testEcho}`)
+    expect(files.get(path.join(ROOT, 'generated/schema/petStore.d.ts'))).toBe(
+      `${GENERATED_FILE_HEADER}${DTS.fragments.petStore}`,
+    )
+    expect(files.get(path.join(ROOT, 'generated/schema/testEcho.d.ts'))).toBe(
+      `${GENERATED_FILE_HEADER}${DTS.fragments.testEcho}`,
+    )
   })
 
   it('points the --outdir entry at each fragment with a forward-slash reference path', () => {
     const { files } = planGeneration(DTS, { rootDir: ROOT, outdir: 'generated' })
 
     expect(files.get(path.join(ROOT, 'generated/apiful.d.ts'))).toBe(
-      `${GENERATED_FILE_HEADER}`
-      + `/// <reference path="schema/petStore.d.ts" />\n`
-      + `/// <reference path="schema/testEcho.d.ts" />\n\n`
-      + `${DTS.entry}`,
+      `${GENERATED_FILE_HEADER}` +
+        `/// <reference path="schema/petStore.d.ts" />\n` +
+        `/// <reference path="schema/testEcho.d.ts" />\n\n` +
+        `${DTS.entry}`,
     )
   })
 
   it('names the fragment directory as the one to create with --outdir', () => {
-    expect(planGeneration(DTS, { rootDir: ROOT, outdir: 'generated' }).directories)
-      .toEqual([
-        path.join(ROOT, 'generated/schema'),
-      ])
+    expect(planGeneration(DTS, { rootDir: ROOT, outdir: 'generated' }).directories).toEqual([
+      path.join(ROOT, 'generated/schema'),
+    ])
   })
 
   it('names the output directory rather than the fragment directory when no service is listed', () => {
     const empty: GeneratedTypes = { entry: DTS.entry, fragments: {} }
-    const { files, directories, summary } = planGeneration(empty, { rootDir: ROOT, outdir: 'generated' })
+    const { files, directories, summary } = planGeneration(empty, {
+      rootDir: ROOT,
+      outdir: 'generated',
+    })
 
-    expect(directories).toEqual([
-      path.join(ROOT, 'generated'),
-    ])
-    expect(files.get(path.join(ROOT, 'generated/apiful.d.ts'))).toBe(`${GENERATED_FILE_HEADER}${DTS.entry}`)
+    expect(directories).toEqual([path.join(ROOT, 'generated')])
+    expect(files.get(path.join(ROOT, 'generated/apiful.d.ts'))).toBe(
+      `${GENERATED_FILE_HEADER}${DTS.entry}`,
+    )
     expect(summary).toBe('Generated types written to `generated/` (entry + 0 services)')
   })
 
@@ -103,13 +102,14 @@ describe('planGeneration', () => {
       outdir: 'generated',
       existingFragments: new Map([
         ['petStore.d.ts', `${GENERATED_FILE_HEADER}stale but still configured`],
-        ['removedService.d.ts', `${GENERATED_FILE_HEADER}declare module 'apiful/schema/removedService' {}`],
+        [
+          'removedService.d.ts',
+          `${GENERATED_FILE_HEADER}declare module 'apiful/schema/removedService' {}`,
+        ],
       ]),
     })
 
-    expect(removals).toEqual([
-      path.join(ROOT, 'generated/schema/removedService.d.ts'),
-    ])
+    expect(removals).toEqual([path.join(ROOT, 'generated/schema/removedService.d.ts')])
   })
 
   it('keeps a file in the fragment directory that carries no generated header', () => {
@@ -128,9 +128,7 @@ describe('planGeneration', () => {
   it('removes nothing with --outfile, whatever the fragment directory holds', () => {
     const { removals } = planGeneration(DTS, {
       rootDir: ROOT,
-      existingFragments: new Map([
-        ['removedService.d.ts', `${GENERATED_FILE_HEADER}`],
-      ]),
+      existingFragments: new Map([['removedService.d.ts', `${GENERATED_FILE_HEADER}`]]),
     })
 
     expect(removals).toEqual([])
@@ -161,12 +159,11 @@ describe('findDrift', () => {
   it('reports a removal as no longer configured', () => {
     const withRemoval = {
       ...plan,
-      removals: [
-        path.join(ROOT, 'generated/schema/removedService.d.ts'),
-      ],
+      removals: [path.join(ROOT, 'generated/schema/removedService.d.ts')],
     }
 
-    expect(findDrift(withRemoval, new Map(plan.files), ROOT))
-      .toEqual(['no longer configured: generated/schema/removedService.d.ts'])
+    expect(findDrift(withRemoval, new Map(plan.files), ROOT)).toEqual([
+      'no longer configured: generated/schema/removedService.d.ts',
+    ])
   })
 })

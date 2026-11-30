@@ -20,10 +20,7 @@ interface InferredSchema {
   anyOf?: InferredSchema[]
 }
 
-export function jsonToTypeDefinition(
-  data: JsonValue,
-  options: TypeDefinitionOptions = {},
-): string {
+export function jsonToTypeDefinition(data: JsonValue, options: TypeDefinitionOptions = {}): string {
   const resolvedOptions = resolveOptions(options)
   const schema = createJsonSchema(data, resolvedOptions)
   const type = generateStandaloneSchemaType(schema)
@@ -44,8 +41,8 @@ function createJsonSchema(data: JsonValue, options: ResolvedTypeDefinitionOption
     }
 
     const itemSchemas = data
-      .filter(item => item !== undefined)
-      .map(item => createJsonSchema(item, options))
+      .filter((item) => item !== undefined)
+      .map((item) => createJsonSchema(item, options))
 
     return {
       type: 'array',
@@ -63,12 +60,9 @@ function createJsonSchema(data: JsonValue, options: ResolvedTypeDefinitionOption
       }
     }
 
-    const properties = Object.fromEntries(entries.map(
-      ([key, value]) => [
-        key,
-        createJsonSchema(value, options),
-      ],
-    ))
+    const properties = Object.fromEntries(
+      entries.map(([key, value]) => [key, createJsonSchema(value, options)]),
+    )
     const propertyKeys = Object.keys(properties)
 
     return {
@@ -103,7 +97,10 @@ function createJsonSchema(data: JsonValue, options: ResolvedTypeDefinitionOption
  * Object and array merging is invariant to sibling kinds, so a primitive
  * alongside several objects does not stop those objects from merging.
  */
-function mergeSchemas(schemas: InferredSchema[], options: ResolvedTypeDefinitionOptions): InferredSchema {
+function mergeSchemas(
+  schemas: InferredSchema[],
+  options: ResolvedTypeDefinitionOptions,
+): InferredSchema {
   if (schemas.length === 0) {
     return {}
   }
@@ -112,24 +109,24 @@ function mergeSchemas(schemas: InferredSchema[], options: ResolvedTypeDefinition
     return schemas[0]!
   }
 
-  const objectSchemas = schemas.filter(schema => schema.type === 'object')
-  const arraySchemas = schemas.filter(schema => schema.type === 'array')
+  const objectSchemas = schemas.filter((schema) => schema.type === 'object')
+  const arraySchemas = schemas.filter((schema) => schema.type === 'array')
   const primitiveSchemas = schemas.filter(
-    schema => schema.type !== 'object' && schema.type !== 'array',
+    (schema) => schema.type !== 'object' && schema.type !== 'array',
   )
 
   const variants: InferredSchema[] = []
 
   if (objectSchemas.length > 0) {
-    variants.push(objectSchemas.length === 1
-      ? objectSchemas[0]!
-      : mergeObjectSchemas(objectSchemas, options))
+    variants.push(
+      objectSchemas.length === 1 ? objectSchemas[0]! : mergeObjectSchemas(objectSchemas, options),
+    )
   }
 
   if (arraySchemas.length > 0) {
-    variants.push(arraySchemas.length === 1
-      ? arraySchemas[0]!
-      : mergeArraySchemas(arraySchemas, options))
+    variants.push(
+      arraySchemas.length === 1 ? arraySchemas[0]! : mergeArraySchemas(arraySchemas, options),
+    )
   }
 
   // Deduplicate primitives by type, preserving first-seen order.
@@ -141,9 +138,7 @@ function mergeSchemas(schemas: InferredSchema[], options: ResolvedTypeDefinition
     }
   }
 
-  return variants.length === 1
-    ? variants[0]!
-    : { anyOf: variants }
+  return variants.length === 1 ? variants[0]! : { anyOf: variants }
 }
 
 /**
@@ -152,9 +147,12 @@ function mergeSchemas(schemas: InferredSchema[], options: ResolvedTypeDefinition
  * @remarks
  * Required properties use intersection semantics (only properties required in **all** schemas).
  */
-function mergeObjectSchemas(schemas: InferredSchema[], options: ResolvedTypeDefinitionOptions): InferredSchema {
+function mergeObjectSchemas(
+  schemas: InferredSchema[],
+  options: ResolvedTypeDefinitionOptions,
+): InferredSchema {
   const propertySchemas = new Map<string, InferredSchema[]>()
-  const schemasWithProperties = schemas.filter(schema => schema.properties)
+  const schemasWithProperties = schemas.filter((schema) => schema.properties)
 
   for (const schema of schemasWithProperties) {
     for (const [key, value] of Object.entries(schema.properties!)) {
@@ -166,13 +164,14 @@ function mergeObjectSchemas(schemas: InferredSchema[], options: ResolvedTypeDefi
     }
   }
 
-  const requiredProperties = schemasWithProperties.length > 0
-    ? Array.from(propertySchemas.keys()).filter((key) => {
-        return schemasWithProperties.every(
-          schema => Array.isArray(schema.required) && schema.required.includes(key),
-        )
-      })
-    : []
+  const requiredProperties =
+    schemasWithProperties.length > 0
+      ? Array.from(propertySchemas.keys()).filter((key) => {
+          return schemasWithProperties.every(
+            (schema) => Array.isArray(schema.required) && schema.required.includes(key),
+          )
+        })
+      : []
 
   return {
     type: 'object',
@@ -182,18 +181,17 @@ function mergeObjectSchemas(schemas: InferredSchema[], options: ResolvedTypeDefi
         mergeSchemas(schemas, options),
       ]),
     ),
-    required: requiredProperties.length > 0
-      ? requiredProperties
-      : undefined,
-    additionalProperties: propertySchemas.size === 0
-      ? {}
-      : false,
+    required: requiredProperties.length > 0 ? requiredProperties : undefined,
+    additionalProperties: propertySchemas.size === 0 ? {} : false,
   }
 }
 
-function mergeArraySchemas(schemas: InferredSchema[], options: ResolvedTypeDefinitionOptions): InferredSchema {
+function mergeArraySchemas(
+  schemas: InferredSchema[],
+  options: ResolvedTypeDefinitionOptions,
+): InferredSchema {
   const itemSchemas = schemas
-    .map(schema => schema.items)
+    .map((schema) => schema.items)
     .filter((items): items is InferredSchema => Boolean(items))
 
   return {

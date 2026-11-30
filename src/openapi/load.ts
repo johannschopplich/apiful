@@ -10,7 +10,7 @@ import { escapePointer, parseRef } from './pointer.ts'
 
 export interface OpenAPIDocument {
   openapi: string
-  info: { title: string, version: string, [key: string]: unknown }
+  info: { title: string; version: string; [key: string]: unknown }
   paths?: Record<string, unknown>
   components?: Record<string, Record<string, unknown> | undefined>
   [key: string]: unknown
@@ -108,11 +108,9 @@ async function loadRootDocument(
   rootDir: string,
   loadDocument: (absoluteRef: string, isRoot: boolean) => Promise<LoadedDocument>,
 ): Promise<LoadedDocument> {
-  if (typeof source === 'function')
-    source = await source()
+  if (typeof source === 'function') source = await source()
 
-  if (source instanceof URL)
-    source = source.href
+  if (source instanceof URL) source = source.href
 
   if (typeof source !== 'string') {
     return {
@@ -123,11 +121,11 @@ async function loadRootDocument(
   }
 
   if (URL_SCHEME_RE.test(source)) {
-    if (source.startsWith('file:'))
-      return await loadDocument(fileURLToPath(source), true)
-    if (isAbsoluteURL(source))
-      return await loadDocument(source, true)
-    throw new Error(`Unsupported URL scheme in \`${source}\`, expected \`file:\`, \`http:\`, or \`https:\``)
+    if (source.startsWith('file:')) return await loadDocument(fileURLToPath(source), true)
+    if (isAbsoluteURL(source)) return await loadDocument(source, true)
+    throw new Error(
+      `Unsupported URL scheme in \`${source}\`, expected \`file:\`, \`http:\`, or \`https:\``,
+    )
   }
 
   return await loadDocument(path.resolve(rootDir, source), true)
@@ -146,26 +144,30 @@ async function readDocument(absoluteRef: string, isRoot: boolean): Promise<Loade
       })
       // The timeout also covers the body, which a server can stall on after sending the headers.
       // An error response's body is skipped, so its status always reaches the error message.
-      text = response.ok
-        ? await response.text()
-        : ''
-    }
-    catch (error) {
+      text = response.ok ? await response.text() : ''
+    } catch (error) {
       if (error instanceof DOMException && error.name === 'TimeoutError')
-        throw new Error(`Timed out fetching \`${absoluteRef}\` after ${FETCH_TIMEOUT_MS / 1000} seconds`, { cause: error })
-      throw new Error(`Failed to fetch \`${absoluteRef}\` – ${getErrorMessage(error)}`, { cause: error })
+        throw new Error(
+          `Timed out fetching \`${absoluteRef}\` after ${FETCH_TIMEOUT_MS / 1000} seconds`,
+          { cause: error },
+        )
+      throw new Error(`Failed to fetch \`${absoluteRef}\` – ${getErrorMessage(error)}`, {
+        cause: error,
+      })
     }
     if (!response.ok)
-      throw new Error(`Failed to fetch \`${absoluteRef}\` – ${response.status} ${response.statusText}`.trimEnd())
+      throw new Error(
+        `Failed to fetch \`${absoluteRef}\` – ${response.status} ${response.statusText}`.trimEnd(),
+      )
     extension = path.extname(new URL(absoluteRef).pathname)
     contentType = response.headers.get('content-type') ?? ''
-  }
-  else {
+  } else {
     try {
       text = await readFile(absoluteRef, 'utf8')
-    }
-    catch (error) {
-      throw new Error(`Failed to read \`${absoluteRef}\` – ${getErrorMessage(error)}`, { cause: error })
+    } catch (error) {
+      throw new Error(`Failed to read \`${absoluteRef}\` – ${getErrorMessage(error)}`, {
+        cause: error,
+      })
     }
     extension = path.extname(absoluteRef)
   }
@@ -178,28 +180,31 @@ async function readDocument(absoluteRef: string, isRoot: boolean): Promise<Loade
     const isJSON = extension === '.json' || contentType.includes('json')
     return {
       absoluteRef,
-      parsed: isJSON
-        ? JSON.parse(text.replace(/^\uFEFF/, ''))
-        : parseYAMLWithMergeKeys(text),
+      parsed: isJSON ? JSON.parse(text.replace(/^\uFEFF/, '')) : parseYAMLWithMergeKeys(text),
     }
-  }
-  catch (error) {
-    throw new Error(`Failed to parse \`${absoluteRef}\` – ${getErrorMessage(error)}`, { cause: error })
+  } catch (error) {
+    throw new Error(`Failed to parse \`${absoluteRef}\` – ${getErrorMessage(error)}`, {
+      cause: error,
+    })
   }
 }
 
-function assertOpenAPIDocument(document: LoadedDocument): asserts document is LoadedDocument & { parsed: OpenAPIDocument } {
+function assertOpenAPIDocument(
+  document: LoadedDocument,
+): asserts document is LoadedDocument & { parsed: OpenAPIDocument } {
   const { parsed } = document
-  const sourceName = path.basename(document.absoluteRef) === IN_MEMORY_DOCUMENT_NAME
-    ? 'The in-memory document'
-    : `\`${document.absoluteRef}\``
+  const sourceName =
+    path.basename(document.absoluteRef) === IN_MEMORY_DOCUMENT_NAME
+      ? 'The in-memory document'
+      : `\`${document.absoluteRef}\``
 
-  if (!isObject(parsed))
-    throw new Error(`${sourceName} is not an OpenAPI document`)
+  if (!isObject(parsed)) throw new Error(`${sourceName} is not an OpenAPI document`)
   if ('swagger' in parsed)
     throw new Error(`${sourceName} is a Swagger 2.0 document, convert it to OpenAPI 3.x first`)
   if (typeof parsed.openapi !== 'string' || !parsed.openapi.startsWith('3.'))
-    throw new Error(`${sourceName} declares an unsupported OpenAPI version \`${String(parsed.openapi)}\`, expected 3.x`)
+    throw new Error(
+      `${sourceName} declares an unsupported OpenAPI version \`${String(parsed.openapi)}\`, expected 3.x`,
+    )
 }
 
 /**
@@ -223,27 +228,23 @@ async function resolveRefs(
   // round settles in full before a rejection is rethrown, so none of that round's promises goes unhandled.
   while (pendingResolutions.length > 0) {
     const results = await Promise.allSettled(pendingResolutions.splice(0))
-    const rejection = results.find(result => result.status === 'rejected')
-    if (rejection)
-      throw rejection.reason
+    const rejection = results.find((result) => result.status === 'rejected')
+    if (rejection) throw rejection.reason
   }
 
   return resolvedRefs
 
   function collectRefs(node: unknown, location: NodeLocation): void {
-    if (typeof node !== 'object' || node === null)
-      return
+    if (typeof node !== 'object' || node === null) return
 
     const absolutePointer = getAbsolutePointer(location)
-    if (visitedPointers.has(absolutePointer))
-      return
+    if (visitedPointers.has(absolutePointer)) return
     visitedPointers.add(absolutePointer)
 
     for (const [key, value] of Object.entries(node))
       collectRefs(value, childLocation(location, key))
 
-    if (isRef(node))
-      pendingResolutions.push(resolveAndCollect(location.document, node.$ref))
+    if (isRef(node)) pendingResolutions.push(resolveAndCollect(location.document, node.$ref))
 
     const mapping = (node as { discriminator?: { mapping?: unknown } }).discriminator?.mapping
     if (isObject(mapping)) {
@@ -256,11 +257,14 @@ async function resolveRefs(
 
   async function resolveAndCollect(document: LoadedDocument, $ref: string): Promise<void> {
     const resolvedRef = await followRef(document, $ref, [])
-    if (resolvedRef.location)
-      collectRefs(resolvedRef.node, resolvedRef.location)
+    if (resolvedRef.location) collectRefs(resolvedRef.node, resolvedRef.location)
   }
 
-  async function followRef(document: LoadedDocument, $ref: string, refChain: string[]): Promise<ResolvedRef> {
+  async function followRef(
+    document: LoadedDocument,
+    $ref: string,
+    refChain: string[],
+  ): Promise<ResolvedRef> {
     const refId = createRefId(document.absoluteRef, $ref)
     if (refChain.includes(refId)) {
       return {
@@ -275,8 +279,7 @@ async function resolveRefs(
       segments = parsedRef.segments
       if (parsedRef.uri !== null)
         targetDocument = await loadDocument(resolveExternalRef(document.absoluteRef, parsedRef.uri))
-    }
-    catch (error) {
+    } catch (error) {
       const failedRef: ResolvedRef = { error }
       resolvedRefs.set(refId, failedRef)
       return failedRef
@@ -293,19 +296,21 @@ async function resolveRefs(
       if (child !== undefined) {
         node = child
         pointer = joinPointer(pointer, escapePointer(segment))
-      }
-      else if (isRef(node)) {
+      } else if (isRef(node)) {
         // The pointer continues through a ref, so it carries on from the ref's target.
         const intermediateRef = await followRef(targetDocument, node.$ref, [...refChain, refId])
-        if (!intermediateRef.location || typeof intermediateRef.node !== 'object' || intermediateRef.node === null) {
+        if (
+          !intermediateRef.location ||
+          typeof intermediateRef.node !== 'object' ||
+          intermediateRef.node === null
+        ) {
           node = undefined
           break
         }
         targetDocument = intermediateRef.location.document
         node = (intermediateRef.node as Record<string, unknown>)[segment]
         pointer = joinPointer(intermediateRef.location.pointer, escapePointer(segment))
-      }
-      else {
+      } else {
         node = undefined
         break
       }
@@ -331,18 +336,27 @@ async function resolveRefs(
  * Ported from `bundleDocument` and `walkDocument` in `@redocly/openapi-core` 1.x (MIT),
  * https://github.com/Redocly/redocly-cli/blob/v1/packages/core/src/bundle.ts
  */
-function bundleDocument(rootDocument: LoadedDocument & { parsed: OpenAPIDocument }, resolvedRefs: Map<string, ResolvedRef>): void {
+function bundleDocument(
+  rootDocument: LoadedDocument & { parsed: OpenAPIDocument },
+  resolvedRefs: Map<string, ResolvedRef>,
+): void {
   const root = rootDocument.parsed
   const types = createNodeTypes(root.openapi)
   const visitedNodesByType = new Map<string, Set<unknown>>()
   // A rewritten ref is tracked by its node, which may be reached again from another file,
   // where its new ref string could name a different target.
   const rewrittenRefs = new WeakMap<object, ResolvedRef>()
-  const components = root.components ??= {}
+  const components = (root.components ??= {})
 
   walkNode(root, types.root, { document: rootDocument, pointer: '#/' }, undefined, '')
 
-  function walkNode(node: unknown, type: NodeType, location: NodeLocation, parent: any, key: string | number): void {
+  function walkNode(
+    node: unknown,
+    type: NodeType,
+    location: NodeLocation,
+    parent: any,
+    key: string | number,
+  ): void {
     let resolvedNode = node
     let resolvedLocation: NodeLocation | undefined = location
     let resolvedRef: ResolvedRef | undefined
@@ -367,24 +381,33 @@ function bundleDocument(rootDocument: LoadedDocument & { parsed: OpenAPIDocument
       }
     }
 
-    if (isRef(node))
-      bundleRef(node, resolvedRef, type, location, parent, key)
+    if (isRef(node)) bundleRef(node, resolvedRef, type, location, parent, key)
   }
 
-  function walkChildren(node: unknown, resolvedNode: unknown, type: NodeType, location: NodeLocation, resolvedLocation: NodeLocation): void {
+  function walkChildren(
+    node: unknown,
+    resolvedNode: unknown,
+    type: NodeType,
+    location: NodeLocation,
+    resolvedLocation: NodeLocation,
+  ): void {
     if (Array.isArray(resolvedNode)) {
-      if (!type.items)
-        return
+      if (!type.items) return
       for (const [index, item] of resolvedNode.entries()) {
         const itemType = resolveChildType(type.items, item, String(index))
         if (itemType)
-          walkNode(item, itemType, childLocation(resolvedLocation, String(index)), resolvedNode, index)
+          walkNode(
+            item,
+            itemType,
+            childLocation(resolvedLocation, String(index)),
+            resolvedNode,
+            index,
+          )
       }
       return
     }
 
-    if (typeof resolvedNode !== 'object' || resolvedNode === null)
-      return
+    if (typeof resolvedNode !== 'object' || resolvedNode === null) return
 
     const nodeRecord = resolvedNode as Record<string, unknown>
     // Declared properties come first, so the order components are hoisted in, and with it
@@ -392,16 +415,13 @@ function bundleDocument(rootDocument: LoadedDocument & { parsed: OpenAPIDocument
     const propertyNames = Object.keys(type.properties ?? {})
     const addPropertyNames = (names: string[]) => {
       for (const name of names) {
-        if (!propertyNames.includes(name))
-          propertyNames.push(name)
+        if (!propertyNames.includes(name)) propertyNames.push(name)
       }
     }
-    if (type.additionalProperties)
-      addPropertyNames(Object.keys(nodeRecord))
+    if (type.additionalProperties) addPropertyNames(Object.keys(nodeRecord))
     else if (type.hasExtensions)
-      addPropertyNames(Object.keys(nodeRecord).filter(name => name.startsWith('x-')))
-    if (isRef(node))
-      addPropertyNames(Object.keys(node).filter(name => name !== '$ref'))
+      addPropertyNames(Object.keys(nodeRecord).filter((name) => name.startsWith('x-')))
+    if (isRef(node)) addPropertyNames(Object.keys(node).filter((name) => name !== '$ref'))
 
     for (const propertyName of propertyNames) {
       let value = nodeRecord[propertyName]
@@ -411,23 +431,32 @@ function bundleDocument(rootDocument: LoadedDocument & { parsed: OpenAPIDocument
         value = (node as Record<string, unknown>)[propertyName]
         valueLocation = location
       }
-      if (value === undefined)
-        continue
+      if (value === undefined) continue
 
-      const declaredType = type.properties && Object.hasOwn(type.properties, propertyName)
-        ? type.properties[propertyName]
-        : undefined
-      let propertyType = resolveChildType(declaredType ?? type.additionalProperties, value, propertyName)
+      const declaredType =
+        type.properties && Object.hasOwn(type.properties, propertyName)
+          ? type.properties[propertyName]
+          : undefined
+      let propertyType = resolveChildType(
+        declaredType ?? type.additionalProperties,
+        value,
+        propertyName,
+      )
       if (!propertyType && type.hasExtensions && propertyName.startsWith('x-'))
         propertyType = types.extension
       if (propertyType?.directResolveAs) {
         value = { $ref: value }
         propertyType = propertyType.directResolveAs
       }
-      if (!propertyType || (propertyType === types.scalar && !isRef(value)))
-        continue
+      if (!propertyType || (propertyType === types.scalar && !isRef(value))) continue
 
-      walkNode(value, propertyType, childLocation(valueLocation, propertyName), nodeRecord, propertyName)
+      walkNode(
+        value,
+        propertyType,
+        childLocation(valueLocation, propertyName),
+        nodeRecord,
+        propertyName,
+      )
     }
   }
 
@@ -443,9 +472,9 @@ function bundleDocument(rootDocument: LoadedDocument & { parsed: OpenAPIDocument
       throw createUnresolvedRefError(node.$ref, location, resolvedRef?.error)
 
     if (
-      resolvedRef.location.document === rootDocument
-      && location.document === rootDocument
-      && type !== types.scalar
+      resolvedRef.location.document === rootDocument &&
+      location.document === rootDocument &&
+      type !== types.scalar
     ) {
       return
     }
@@ -466,8 +495,7 @@ function bundleDocument(rootDocument: LoadedDocument & { parsed: OpenAPIDocument
   function rewriteMapping(mapping: Record<string, unknown>, location: NodeLocation): void {
     for (const [name, value] of Object.entries(mapping)) {
       // A bare schema name is no ref and stays as it is.
-      if (typeof value !== 'string' || !isMappingRef(value))
-        continue
+      if (typeof value !== 'string' || !isMappingRef(value)) continue
 
       const resolvedRef = resolvedRefs.get(createRefId(location.document.absoluteRef, value))
       if (!resolvedRef?.location || resolvedRef.node === undefined)
@@ -478,7 +506,7 @@ function bundleDocument(rootDocument: LoadedDocument & { parsed: OpenAPIDocument
   }
 
   function saveComponent(componentGroup: string, target: Required<ResolvedRef>): string {
-    const group = components[componentGroup] ??= {}
+    const group = (components[componentGroup] ??= {})
     const name = getComponentName(group, target)
     group[name] = target.node
     return `#/components/${componentGroup}/${escapePointer(name)}`
@@ -490,42 +518,42 @@ function bundleDocument(rootDocument: LoadedDocument & { parsed: OpenAPIDocument
    * counter.
    */
   function getComponentName(group: Record<string, unknown>, target: Required<ResolvedRef>): string {
-    const isAvailable = (name: string) => !Object.hasOwn(group, name) || isSameComponent(group[name], target)
+    const isAvailable = (name: string) =>
+      !Object.hasOwn(group, name) || isSameComponent(group[name], target)
     const { segments } = parseRef(target.location.pointer)
 
     let name = ''
     while (segments.length > 0) {
-      name = segments.pop() + (name
-        ? `-${name}`
-        : '')
-      if (isAvailable(name))
-        return name
+      name = segments.pop() + (name ? `-${name}` : '')
+      if (isAvailable(name)) return name
     }
 
-    name = getRefBaseName(target.location.document.absoluteRef) + (name
-      ? `_${name}`
-      : '')
-    if (isAvailable(name))
-      return name
+    name = getRefBaseName(target.location.document.absoluteRef) + (name ? `_${name}` : '')
+    if (isAvailable(name)) return name
 
     const baseName = name
     for (let serialId = 2; ; serialId++) {
       name = `${baseName}-${serialId}`
-      if (isAvailable(name))
-        return name
+      if (isAvailable(name)) return name
     }
   }
 
   function isSameComponent(component: unknown, target: Required<ResolvedRef>): boolean {
     if (isRef(component)) {
       const componentLocation = resolveRefNode(component, rootDocument)?.location
-      if (componentLocation && getAbsolutePointer(componentLocation) === getAbsolutePointer(target.location))
+      if (
+        componentLocation &&
+        getAbsolutePointer(componentLocation) === getAbsolutePointer(target.location)
+      )
         return true
     }
     return isDeepStrictEqual(component, target.node)
   }
 
-  function resolveRefNode(node: { $ref: string }, document: LoadedDocument): ResolvedRef | undefined {
+  function resolveRefNode(
+    node: { $ref: string },
+    document: LoadedDocument,
+  ): ResolvedRef | undefined {
     return rewrittenRefs.get(node) ?? resolvedRefs.get(createRefId(document.absoluteRef, node.$ref))
   }
 }
@@ -547,18 +575,17 @@ function createNodeTypes(openapi: string) {
   const schema: NodeType = { name: 'Schema', hasExtensions: true }
   const schemaList = listOf(schema)
   const namedSchemas = mapOf(schema, 'NamedSchemas')
-  const schemaOrBoolean = (value: unknown) => typeof value === 'boolean'
-    ? undefined
-    : schema
+  const schemaOrBoolean = (value: unknown) => (typeof value === 'boolean' ? undefined : schema)
   const schemaProperties: NodeType = {
     name: 'SchemaProperties',
     additionalProperties: isOpenAPI30 ? schema : schemaOrBoolean,
   }
   const discriminatorMapping: NodeType = {
     name: 'DiscriminatorMapping',
-    additionalProperties: value => typeof value === 'string' && isMappingRef(value)
-      ? { name: 'MappingRef', directResolveAs: schema }
-      : undefined,
+    additionalProperties: (value) =>
+      typeof value === 'string' && isMappingRef(value)
+        ? { name: 'MappingRef', directResolveAs: schema }
+        : undefined,
   }
   const discriminator: NodeType = {
     name: 'Discriminator',
@@ -576,9 +603,7 @@ function createNodeTypes(openapi: string) {
         oneOf: schemaList,
         not: schema,
         properties: schemaProperties,
-        items: value => Array.isArray(value)
-          ? schemaList
-          : schema,
+        items: (value) => (Array.isArray(value) ? schemaList : schema),
         additionalProperties: schemaOrBoolean,
         xml: opaque,
         example: scalar,
@@ -677,9 +702,7 @@ function createNodeTypes(openapi: string) {
   const responses: NodeType = {
     name: 'Responses',
     properties: { default: response },
-    additionalProperties: (_value, key) => RESPONSE_CODE_RE.test(key)
-      ? response
-      : undefined,
+    additionalProperties: (_value, key) => (RESPONSE_CODE_RE.test(key) ? response : undefined),
   }
 
   const pathItem: NodeType = { name: 'PathItem', hasExtensions: true }
@@ -687,13 +710,13 @@ function createNodeTypes(openapi: string) {
   const operation: NodeType = {
     name: 'Operation',
     properties: {
-      'externalDocs': opaque,
-      'parameters': parameterList,
-      'security': opaque,
-      'servers': opaque,
+      externalDocs: opaque,
+      parameters: parameterList,
+      security: opaque,
+      servers: opaque,
       requestBody,
       responses,
-      'callbacks': mapOf(callback),
+      callbacks: mapOf(callback),
       'x-codeSamples': listOf(opaque),
       'x-code-samples': listOf(opaque),
     },
@@ -749,13 +772,9 @@ function createNodeTypes(openapi: string) {
       externalDocs: opaque,
       paths: {
         name: 'Paths',
-        additionalProperties: (_value, key) => key.startsWith('/')
-          ? pathItem
-          : undefined,
+        additionalProperties: (_value, key) => (key.startsWith('/') ? pathItem : undefined),
       },
-      ...(isOpenAPI30
-        ? { components, 'x-webhooks': webhooks }
-        : { webhooks, components }),
+      ...(isOpenAPI30 ? { components, 'x-webhooks': webhooks } : { webhooks, components }),
     },
     hasExtensions: true,
   }
@@ -776,14 +795,21 @@ function mapOf(item: NodeType, name = `${item.name}Map`): NodeType {
   return { name, additionalProperties: item }
 }
 
-function resolveChildType(childType: ChildType | undefined, value: unknown, key: string): NodeType | undefined {
-  return typeof childType === 'function'
-    ? childType(value, key)
-    : childType
+function resolveChildType(
+  childType: ChildType | undefined,
+  value: unknown,
+  key: string,
+): NodeType | undefined {
+  return typeof childType === 'function' ? childType(value, key) : childType
 }
 
 /** Replaces a ref with its target, the ref's siblings taking precedence over the target's properties. */
-function inlineRef(node: Record<string, unknown>, target: unknown, parent: any, key: string | number): void {
+function inlineRef(
+  node: Record<string, unknown>,
+  target: unknown,
+  parent: any,
+  key: string | number,
+): void {
   if (!isObject(target)) {
     parent[key] = target
     return
@@ -796,9 +822,7 @@ function inlineRef(node: Record<string, unknown>, target: unknown, parent: any, 
 }
 
 function createUnresolvedRefError($ref: string, location: NodeLocation, cause: unknown): Error {
-  const reason = cause === undefined
-    ? 'the target does not exist'
-    : getErrorMessage(cause)
+  const reason = cause === undefined ? 'the target does not exist' : getErrorMessage(cause)
   return new Error(
     `Failed to resolve \`$ref\` \`${$ref}\` at \`${getAbsolutePointer(location)}\` – ${reason}`,
     { cause },
@@ -817,15 +841,12 @@ function parseYAMLWithMergeKeys(text: string): unknown {
   // merged ones, and an earlier source wins over a later one. Children resolve first, so a
   // source carrying its own merge key is complete before it is copied.
   const resolveMergeKeys = (value: unknown): void => {
-    if (typeof value !== 'object' || value === null || visitedNodes.has(value))
-      return
+    if (typeof value !== 'object' || value === null || visitedNodes.has(value)) return
     visitedNodes.add(value)
 
-    for (const child of Object.values(value))
-      resolveMergeKeys(child)
+    for (const child of Object.values(value)) resolveMergeKeys(child)
 
-    if (Array.isArray(value) || !Object.hasOwn(value, '<<'))
-      return
+    if (Array.isArray(value) || !Object.hasOwn(value, '<<')) return
 
     const mapping = value as Record<string, unknown>
     const mergedEntries: Record<string, unknown> = {}
@@ -837,14 +858,12 @@ function parseYAMLWithMergeKeys(text: string): unknown {
       }
       for (const source of sources) {
         for (const [sourceKey, sourceValue] of Object.entries(source)) {
-          if (!Object.hasOwn(mergedEntries, sourceKey))
-            mergedEntries[sourceKey] = sourceValue
+          if (!Object.hasOwn(mergedEntries, sourceKey)) mergedEntries[sourceKey] = sourceValue
         }
       }
     }
 
-    for (const key of Object.keys(mapping))
-      delete mapping[key]
+    for (const key of Object.keys(mapping)) delete mapping[key]
     Object.assign(mapping, mergedEntries)
   }
 
@@ -853,10 +872,8 @@ function parseYAMLWithMergeKeys(text: string): unknown {
 }
 
 function resolveExternalRef(base: string, ref: string): string {
-  if (isAbsoluteURL(ref))
-    return ref
-  if (isAbsoluteURL(base))
-    return new URL(ref, base).href
+  if (isAbsoluteURL(ref)) return ref
+  if (isAbsoluteURL(base)) return new URL(ref, base).href
   return path.resolve(path.dirname(base), ref)
 }
 
@@ -884,24 +901,21 @@ function childLocation(location: NodeLocation, key: string): NodeLocation {
 }
 
 function getAbsolutePointer({ document, pointer }: NodeLocation): string {
-  return document.absoluteRef + (pointer === '#/'
-    ? ''
-    : pointer)
+  return document.absoluteRef + (pointer === '#/' ? '' : pointer)
 }
 
 function joinPointer(base: string, key: string): string {
-  return base.endsWith('/')
-    ? base + key
-    : `${base}/${key}`
+  return base.endsWith('/') ? base + key : `${base}/${key}`
 }
 
 /** Last segment of a path or URL, without its extension. */
 function getRefBaseName(absoluteRef: string): string {
-  return absoluteRef.split(/[/\\]/).pop()!.replace(/\.[^.]+$/, '')
+  return absoluteRef
+    .split(/[/\\]/)
+    .pop()!
+    .replace(/\.[^.]+$/, '')
 }
 
 export function getErrorMessage(error: unknown): string {
-  return Error.isError(error)
-    ? error.message
-    : String(error)
+  return Error.isError(error) ? error.message : String(error)
 }

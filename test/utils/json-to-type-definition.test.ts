@@ -32,10 +32,13 @@ describe('jsonToTypeDefinition', () => {
     })
 
     it('types a nested array as number[][]', () => {
-      const result = jsonToTypeDefinition([
-        [1, 2],
-        [3, 4],
-      ], { typeName: 'Matrix' })
+      const result = jsonToTypeDefinition(
+        [
+          [1, 2],
+          [3, 4],
+        ],
+        { typeName: 'Matrix' },
+      )
       expect(result).toContain('export type Matrix = number[][]')
     })
 
@@ -44,21 +47,16 @@ describe('jsonToTypeDefinition', () => {
         { id: 1, name: 'first' },
         { id: 2, email: 'test@example.com' },
       ]
-      const result = jsonToTypeDefinition(input as unknown as JsonValue, { typeName: 'ObjectArray' })
+      const result = jsonToTypeDefinition(input as unknown as JsonValue, {
+        typeName: 'ObjectArray',
+      })
       expect(result).toContain('id?: number')
       expect(result).toContain('name?: string')
       expect(result).toContain('email?: string')
     })
 
     it('merges object properties through nested arrays', () => {
-      const result = jsonToTypeDefinition([
-        [
-          { a: 1 },
-        ],
-        [
-          { b: 2 },
-        ],
-      ], { typeName: 'Grid' })
+      const result = jsonToTypeDefinition([[{ a: 1 }], [{ b: 2 }]], { typeName: 'Grid' })
       expect(result).toContain('a?: number')
       expect(result).toContain('b?: number')
       expect(result).toContain('}[][]')
@@ -79,21 +77,13 @@ describe('jsonToTypeDefinition', () => {
     })
 
     it('unions a property that holds different types across items', () => {
-      const input = [
-        { id: 1 },
-        { id: 'two' },
-      ]
+      const input = [{ id: 1 }, { id: 'two' }]
       const result = jsonToTypeDefinition(input, { typeName: 'MixedProp' })
       expect(result).toMatch(/id\?:\s*\(?number \| string\)?/)
     })
 
     it('merges objects even when the array also holds primitives', () => {
-      const input = [
-        1,
-        'two',
-        { a: 1 },
-        { b: 2 },
-      ]
+      const input = [1, 'two', { a: 1 }, { b: 2 }]
       const result = jsonToTypeDefinition(input as unknown as JsonValue, { typeName: 'Mixed' })
       expect(result).toMatchInlineSnapshot(`
         "export type Mixed = ({
@@ -106,13 +96,17 @@ describe('jsonToTypeDefinition', () => {
 
     it('filters undefined and sparse values', () => {
       // eslint-disable-next-line no-sparse-arrays
-      const result = jsonToTypeDefinition([1, undefined, , 3] as unknown as JsonValue, { typeName: 'Filtered' })
+      const result = jsonToTypeDefinition([1, undefined, , 3] as unknown as JsonValue, {
+        typeName: 'Filtered',
+      })
       expect(result).toContain('export type Filtered = number[]')
     })
 
     it('types sparse or all-undefined arrays as unknown items', () => {
       // eslint-disable-next-line no-sparse-arrays
-      const result = jsonToTypeDefinition([undefined, , undefined] as unknown as JsonValue, { typeName: 'AllUnknown' })
+      const result = jsonToTypeDefinition([undefined, , undefined] as unknown as JsonValue, {
+        typeName: 'AllUnknown',
+      })
       expect(result).toContain('unknown[]')
     })
 
@@ -129,11 +123,14 @@ describe('jsonToTypeDefinition', () => {
     })
 
     it('nests an interface for a nested object', () => {
-      const result = jsonToTypeDefinition({
-        a: {
-          b: { c: 1 },
+      const result = jsonToTypeDefinition(
+        {
+          a: {
+            b: { c: 1 },
+          },
         },
-      }, { typeName: 'Nested' })
+        { typeName: 'Nested' },
+      )
       expect(result).toMatchInlineSnapshot(`
         "export interface Nested {
           a?: {
@@ -153,13 +150,18 @@ describe('jsonToTypeDefinition', () => {
     })
 
     it('excludes undefined properties', () => {
-      const result = jsonToTypeDefinition({ a: 1, undef: undefined } as unknown as JsonValue, { typeName: 'NoUndef' })
+      const result = jsonToTypeDefinition({ a: 1, undef: undefined } as unknown as JsonValue, {
+        typeName: 'NoUndef',
+      })
       expect(result).toContain('a?: number')
       expect(result).not.toContain('undef')
     })
 
     it('types a null property as null', () => {
-      const result = jsonToTypeDefinition({ nullable: null, name: 'test' }, { typeName: 'WithNull' })
+      const result = jsonToTypeDefinition(
+        { nullable: null, name: 'test' },
+        { typeName: 'WithNull' },
+      )
       expect(result).toContain('nullable?: null')
       expect(result).toContain('name?: string')
     })
@@ -183,9 +185,12 @@ describe('jsonToTypeDefinition', () => {
     })
 
     it('propagates strictProperties into nested objects', () => {
-      const result = jsonToTypeDefinition({
-        a: { b: 1 },
-      }, { typeName: 'Strict', strictProperties: true })
+      const result = jsonToTypeDefinition(
+        {
+          a: { b: 1 },
+        },
+        { typeName: 'Strict', strictProperties: true },
+      )
       expect(result).toMatchInlineSnapshot(`
         "export interface Strict {
           a: {
@@ -201,7 +206,10 @@ describe('jsonToTypeDefinition', () => {
         { shared: 1, onlyFirst: 'a' },
         { shared: 2, onlySecond: true },
       ]
-      const result = jsonToTypeDefinition(input as unknown as JsonValue, { typeName: 'Merged', strictProperties: true })
+      const result = jsonToTypeDefinition(input as unknown as JsonValue, {
+        typeName: 'Merged',
+        strictProperties: true,
+      })
       // `shared` appears in both objects, so it should be required.
       expect(result).toMatch(/shared:\s*number/)
       // `onlyFirst` and `onlySecond` only appear in one object each, so they should be optional.
@@ -219,15 +227,11 @@ describe('jsonToTypeDefinition', () => {
           fn: () => 1,
         },
       ],
-      [
-        'symbol nested in array',
-        [
-          Symbol('x'),
-        ],
-      ],
+      ['symbol nested in array', [Symbol('x')]],
     ])('throws TypeError for %s', (_label, input) => {
-      expect(() => jsonToTypeDefinition(input as unknown as JsonValue, { typeName: 'Bad' }))
-        .toThrow(TypeError)
+      expect(() =>
+        jsonToTypeDefinition(input as unknown as JsonValue, { typeName: 'Bad' }),
+      ).toThrow(TypeError)
     })
   })
 })

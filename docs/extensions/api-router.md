@@ -91,14 +91,12 @@ import type { FetchError } from 'ofetch'
 
 try {
   const user = await api.users(999).get<UserResponse>()
-}
-catch (caught) {
+} catch (caught) {
   // Handle 404, 500, etc.
   const error = caught as FetchError
   if (error.status === 404) {
     console.log('User not found')
-  }
-  else {
+  } else {
     console.log('API error:', error.message)
   }
 }
@@ -109,9 +107,12 @@ catch (caught) {
 The second argument takes ofetch's options for that request. Its headers and query merge with the client's defaults, and every other option replaces its default. The first argument replaces any `query` (for `get`) or `body` passed in the options:
 
 ```ts
-const users = await api.users.get({ page: 1 }, {
-  headers: { 'Cache-Control': 'no-cache' },
-  timeout: 5000,
-  retry: 3,
-})
+const users = await api.users.get(
+  { page: 1 },
+  {
+    headers: { 'Cache-Control': 'no-cache' },
+    timeout: 5000,
+    retry: 3,
+  },
+)
 ```

@@ -44,23 +44,12 @@ A hook cannot answer a request – `onResponseError` returns nothing, so it has 
 const client = createClient({
   baseURL: 'https://api.example.com',
   retry: 1,
-  retryStatusCodes: [
-    401,
-    408,
-    409,
-    425,
-    429,
-    500,
-    502,
-    503,
-    504
-  ],
+  retryStatusCodes: [401, 408, 409, 425, 429, 500, 502, 503, 504],
   async onRequest({ options }) {
     options.headers.set('Authorization', `Bearer ${await getAccessToken()}`)
   },
   onResponseError({ response }) {
-    if (response.status === 401)
-      forgetAccessToken()
+    if (response.status === 401) forgetAccessToken()
   },
 }).with(ofetchBuilder())
 ```
@@ -79,8 +68,7 @@ let accessToken: string | undefined
 let refreshing: Promise<string> | undefined
 
 async function getAccessToken(): Promise<string> {
-  if (accessToken)
-    return accessToken
+  if (accessToken) return accessToken
 
   refreshing ??= requestNewToken().finally(() => {
     refreshing = undefined

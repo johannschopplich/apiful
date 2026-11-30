@@ -22,10 +22,7 @@ const response = {
   },
 }
 
-const responseTypeDefinition = jsonToTypeDefinition(
-  response,
-  { typeName: 'Response' },
-)
+const responseTypeDefinition = jsonToTypeDefinition(response, { typeName: 'Response' })
 ```
 
 `responseTypeDefinition` holds this source:
@@ -62,10 +59,7 @@ interface TypeDefinitionOptions {
   strictProperties?: boolean
 }
 
-declare function jsonToTypeDefinition(
-  data: JsonValue,
-  options?: TypeDefinitionOptions,
-): string
+declare function jsonToTypeDefinition(data: JsonValue, options?: TypeDefinitionOptions): string
 ```
 
 `data` takes any JSON value:

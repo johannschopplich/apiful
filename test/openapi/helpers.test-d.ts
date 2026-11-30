@@ -1,4 +1,10 @@
-import type { PetStore, PetStoreApiMethods, PetStoreApiPaths, PetStoreModel, TestEcho } from 'apiful/schema'
+import type {
+  PetStore,
+  PetStoreApiMethods,
+  PetStoreApiPaths,
+  PetStoreModel,
+  TestEcho,
+} from 'apiful/schema'
 import type { components as Components } from 'apiful/schema/petStore'
 import type { components as TestEchoComponents } from 'apiful/schema/testEcho'
 import type { FetchContext } from 'ofetch'
@@ -11,13 +17,15 @@ declare const petStoreClient: ReturnType<typeof createOpenAPIClient<'petStore'>>
 
 describe('FetchResponseError', () => {
   it('types the thrown data from the error responses the schema declares', () => {
-    expectTypeOf<FetchResponseError<TestEcho<'/echo/request', 'post'>['operation']>['data']>()
-      .toEqualTypeOf<TestEchoComponents['schemas']['Error'] | undefined>()
+    expectTypeOf<
+      FetchResponseError<TestEcho<'/echo/request', 'post'>['operation']>['data']
+    >().toEqualTypeOf<TestEchoComponents['schemas']['Error'] | undefined>()
   })
 
   it('types the thrown data as undefined for error responses that carry no content', () => {
-    expectTypeOf<FetchResponseError<PetStore<'/pet/{petId}', 'get'>['operation']>['data']>()
-      .toEqualTypeOf<undefined>()
+    expectTypeOf<
+      FetchResponseError<PetStore<'/pet/{petId}', 'get'>['operation']>['data']
+    >().toEqualTypeOf<undefined>()
   })
 
   it('leaves the body of a 300 response out of the thrown data, since ofetch throws only for 4xx and 5xx', () => {
@@ -31,8 +39,9 @@ describe('FetchResponseError', () => {
       }
     }
 
-    expectTypeOf<FetchResponseError<Operation>['data']>()
-      .toEqualTypeOf<{ message: string } | { trace: string } | { retryAfter: number } | undefined>()
+    expectTypeOf<FetchResponseError<Operation>['data']>().toEqualTypeOf<
+      { message: string } | { trace: string } | { retryAfter: number } | undefined
+    >()
   })
 
   it('types the thrown data from a lowercase 4xx range', () => {
@@ -42,7 +51,9 @@ describe('FetchResponseError', () => {
       }
     }
 
-    expectTypeOf<FetchResponseError<Operation>['data']>().toEqualTypeOf<{ message: string } | undefined>()
+    expectTypeOf<FetchResponseError<Operation>['data']>().toEqualTypeOf<
+      { message: string } | undefined
+    >()
   })
 })
 
@@ -72,20 +83,18 @@ describe('createOpenAPIClient', () => {
   })
 
   it('types the response after the responseType option', () => {
-    expectTypeOf(() => petStoreClient('/pet/{petId}', {
-      path: { petId: 1 },
-      responseType: 'blob',
-    }))
-      .returns
-      .resolves
-      .toEqualTypeOf<Blob>()
-    expectTypeOf(() => petStoreClient('/pet/{petId}', {
-      path: { petId: 1 },
-      responseType: 'json',
-    }))
-      .returns
-      .resolves
-      .toEqualTypeOf<Components['schemas']['Pet']>()
+    expectTypeOf(() =>
+      petStoreClient('/pet/{petId}', {
+        path: { petId: 1 },
+        responseType: 'blob',
+      }),
+    ).returns.resolves.toEqualTypeOf<Blob>()
+    expectTypeOf(() =>
+      petStoreClient('/pet/{petId}', {
+        path: { petId: 1 },
+        responseType: 'json',
+      }),
+    ).returns.resolves.toEqualTypeOf<Components['schemas']['Pet']>()
   })
 
   it('requires the options argument where the operation has a required option', () => {
@@ -101,38 +110,45 @@ describe('createOpenAPIClient', () => {
   })
 
   it('types the response of a path cast to any as any', () => {
-    expectTypeOf(() => petStoreClient('/pet/1' as any, {
-      method: 'SEARCH',
-      body: JSON.stringify({ name: 'Rex' }),
-    }))
-      .returns
-      .resolves
-      .toBeAny()
+    expectTypeOf(() =>
+      petStoreClient('/pet/1' as any, {
+        method: 'SEARCH',
+        body: JSON.stringify({ name: 'Rex' }),
+      }),
+    ).returns.resolves.toBeAny()
   })
 
   it('keeps the JSON response with a retryDelay typed for any response format', () => {
     const retryDelay = (_context: FetchContext) => 100
-    expectTypeOf(() => petStoreClient('/pet/{petId}', {
-      path: { petId: 1 },
-      retryDelay,
-    }))
-      .returns
-      .resolves
-      .toEqualTypeOf<Components['schemas']['Pet']>()
+    expectTypeOf(() =>
+      petStoreClient('/pet/{petId}', {
+        path: { petId: 1 },
+        retryDelay,
+      }),
+    ).returns.resolves.toEqualTypeOf<Components['schemas']['Pet']>()
   })
 })
 
 describe('PetStore', () => {
   it('extracts the path parameter types of a templated path', () => {
     expectTypeOf<PetStore<'/pet/{petId}', 'get'>['path']>().toEqualTypeOf<{ petId: number }>()
-    expectTypeOf<PetStore<'/user/{username}', 'get'>['path']>().toEqualTypeOf<{ username: string }>()
-    expectTypeOf<PetStore<'/store/order/{orderId}', 'get'>['path']>().toEqualTypeOf<{ orderId: number }>()
+    expectTypeOf<PetStore<'/user/{username}', 'get'>['path']>().toEqualTypeOf<{
+      username: string
+    }>()
+    expectTypeOf<PetStore<'/store/order/{orderId}', 'get'>['path']>().toEqualTypeOf<{
+      orderId: number
+    }>()
   })
 
   it('extracts the query parameter types', () => {
-    expectTypeOf<PetStore<'/pet/findByStatus', 'get'>['query']>().toEqualTypeOf<{ status?: 'available' | 'pending' | 'sold' }>()
+    expectTypeOf<PetStore<'/pet/findByStatus', 'get'>['query']>().toEqualTypeOf<{
+      status?: 'available' | 'pending' | 'sold'
+    }>()
     expectTypeOf<PetStore<'/pet/findByTags', 'get'>['query']>().toEqualTypeOf<{ tags?: string[] }>()
-    expectTypeOf<PetStore<'/user/login', 'get'>['query']>().toEqualTypeOf<{ username?: string, password?: string }>()
+    expectTypeOf<PetStore<'/user/login', 'get'>['query']>().toEqualTypeOf<{
+      username?: string
+      password?: string
+    }>()
   })
 
   it('types the parameters as never for an operation that declares none', () => {
@@ -141,18 +157,30 @@ describe('PetStore', () => {
   })
 
   it('types a request body as the union of its media types', () => {
-    expectTypeOf<PetStore<'/pet', 'put'>['request']>().toEqualTypeOf<Components['schemas']['Pet'] | URLSearchParams>()
-    expectTypeOf<PetStore<'/pet', 'post'>['request']>().toEqualTypeOf<Components['schemas']['Pet'] | URLSearchParams>()
+    expectTypeOf<PetStore<'/pet', 'put'>['request']>().toEqualTypeOf<
+      Components['schemas']['Pet'] | URLSearchParams
+    >()
+    expectTypeOf<PetStore<'/pet', 'post'>['request']>().toEqualTypeOf<
+      Components['schemas']['Pet'] | URLSearchParams
+    >()
   })
 
   it('widens an optional request body with undefined', () => {
-    expectTypeOf<PetStore<'/store/order', 'post'>['request']>().toEqualTypeOf<Components['schemas']['Order'] | URLSearchParams | undefined>()
-    expectTypeOf<PetStore<'/user', 'post'>['request']>().toEqualTypeOf<Components['schemas']['User'] | URLSearchParams | undefined>()
-    expectTypeOf<PetStore<'/user/createWithList', 'post'>['request']>().toEqualTypeOf<Components['schemas']['User'][] | undefined>()
+    expectTypeOf<PetStore<'/store/order', 'post'>['request']>().toEqualTypeOf<
+      Components['schemas']['Order'] | URLSearchParams | undefined
+    >()
+    expectTypeOf<PetStore<'/user', 'post'>['request']>().toEqualTypeOf<
+      Components['schemas']['User'] | URLSearchParams | undefined
+    >()
+    expectTypeOf<PetStore<'/user/createWithList', 'post'>['request']>().toEqualTypeOf<
+      Components['schemas']['User'][] | undefined
+    >()
   })
 
   it('extracts a request body sent as a media type other than JSON', () => {
-    expectTypeOf<PetStore<'/pet/{petId}/uploadImage', 'post'>['request']>().toEqualTypeOf<Blob | File | undefined>()
+    expectTypeOf<PetStore<'/pet/{petId}/uploadImage', 'post'>['request']>().toEqualTypeOf<
+      Blob | File | undefined
+    >()
   })
 
   it('types the request body as undefined for an operation that declares none', () => {
@@ -160,11 +188,21 @@ describe('PetStore', () => {
   })
 
   it('extracts the 200 response types from the generated components', () => {
-    expectTypeOf<PetStore<'/pet/{petId}', 'get'>['response']>().toEqualTypeOf<Components['schemas']['Pet']>()
-    expectTypeOf<PetStore<'/pet/findByStatus', 'get'>['response']>().toEqualTypeOf<Components['schemas']['Pet'][]>()
-    expectTypeOf<PetStore<'/store/inventory', 'get'>['response']>().toEqualTypeOf<{ [key: string]: number }>()
-    expectTypeOf<PetStore<'/store/order/{orderId}', 'get'>['response']>().toEqualTypeOf<Components['schemas']['Order']>()
-    expectTypeOf<PetStore<'/user/{username}', 'get'>['response']>().toEqualTypeOf<Components['schemas']['User']>()
+    expectTypeOf<PetStore<'/pet/{petId}', 'get'>['response']>().toEqualTypeOf<
+      Components['schemas']['Pet']
+    >()
+    expectTypeOf<PetStore<'/pet/findByStatus', 'get'>['response']>().toEqualTypeOf<
+      Components['schemas']['Pet'][]
+    >()
+    expectTypeOf<PetStore<'/store/inventory', 'get'>['response']>().toEqualTypeOf<{
+      [key: string]: number
+    }>()
+    expectTypeOf<PetStore<'/store/order/{orderId}', 'get'>['response']>().toEqualTypeOf<
+      Components['schemas']['Order']
+    >()
+    expectTypeOf<PetStore<'/user/{username}', 'get'>['response']>().toEqualTypeOf<
+      Components['schemas']['User']
+    >()
   })
 
   it('extracts a success response returned as a media type other than JSON', () => {
@@ -176,20 +214,18 @@ describe('PetStore', () => {
   })
 
   it('resolves the response the same way a request through the client does', () => {
-    expectTypeOf(() => petStoreClient('/pet/{petId}', {
-      method: 'get',
-      path: { petId: 1 },
-    }))
-      .returns
-      .resolves
-      .toEqualTypeOf<PetStore<'/pet/{petId}', 'get'>['response']>()
-    expectTypeOf(() => petStoreClient('/pet/{petId}', {
-      method: 'delete',
-      path: { petId: 1 },
-    }))
-      .returns
-      .resolves
-      .toEqualTypeOf<PetStore<'/pet/{petId}', 'delete'>['response']>()
+    expectTypeOf(() =>
+      petStoreClient('/pet/{petId}', {
+        method: 'get',
+        path: { petId: 1 },
+      }),
+    ).returns.resolves.toEqualTypeOf<PetStore<'/pet/{petId}', 'get'>['response']>()
+    expectTypeOf(() =>
+      petStoreClient('/pet/{petId}', {
+        method: 'delete',
+        path: { petId: 1 },
+      }),
+    ).returns.resolves.toEqualTypeOf<PetStore<'/pet/{petId}', 'delete'>['response']>()
   })
 
   it('keys the responses by status code', () => {
@@ -200,7 +236,9 @@ describe('PetStore', () => {
   })
 
   it('types the body of a default response as the error rather than the response', () => {
-    expectTypeOf<PetStore<'/user', 'post'>['error']>().toEqualTypeOf<Components['schemas']['User']>()
+    expectTypeOf<PetStore<'/user', 'post'>['error']>().toEqualTypeOf<
+      Components['schemas']['User']
+    >()
     expectTypeOf<PetStore<'/user', 'post'>['response']>().toBeNever()
   })
 

@@ -8,9 +8,11 @@ const IMPORT_SPECIFIER_RE = /\b(?:from\s*|import\s*(?:\(\s*)?)['"]([^'"]+)['"]/g
 
 describe('apiful/openapi', () => {
   it('reaches no Node.js built-in module', async () => {
-    const specifiers = await collectImportSpecifiers(path.resolve(currentDir, '../src/openapi/index.ts'))
+    const specifiers = await collectImportSpecifiers(
+      path.resolve(currentDir, '../src/openapi/index.ts'),
+    )
 
-    expect(specifiers.filter(specifier => isBuiltin(specifier))).toEqual([])
+    expect(specifiers.filter((specifier) => isBuiltin(specifier))).toEqual([])
   })
 })
 
@@ -22,16 +24,14 @@ async function collectImportSpecifiers(entryPath: string): Promise<string[]> {
 
   while (pendingPaths.length) {
     const modulePath = pendingPaths.pop()!
-    if (visitedPaths.has(modulePath))
-      continue
+    if (visitedPaths.has(modulePath)) continue
     visitedPaths.add(modulePath)
 
     const source = await readFile(modulePath, 'utf8')
     for (const [, specifier] of source.matchAll(IMPORT_SPECIFIER_RE)) {
       if (specifier!.startsWith('.'))
         pendingPaths.push(path.resolve(path.dirname(modulePath), specifier!))
-      else
-        externalSpecifiers.add(specifier!)
+      else externalSpecifiers.add(specifier!)
     }
   }
 

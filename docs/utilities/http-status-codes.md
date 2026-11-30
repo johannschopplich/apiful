@@ -22,5 +22,5 @@ import { Hono } from 'hono'
 
 const app = new Hono()
 
-app.get('/not-found', c => c.json({ message: 'Resource not found' }, HttpStatusCodes.NOT_FOUND))
+app.get('/not-found', (c) => c.json({ message: 'Resource not found' }, HttpStatusCodes.NOT_FOUND))
 ```

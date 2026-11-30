@@ -5,10 +5,7 @@ import { joinURL } from 'utilful/path'
 const PAYLOAD_METHODS = ['POST', 'PUT', 'DELETE', 'PATCH'] as const
 const SUPPORTED_METHODS = new Set(['GET', ...PAYLOAD_METHODS])
 
-type ApiMethodHandler<Data = unknown> = <
-  T = any,
-  R extends ResponseType = 'json',
->(
+type ApiMethodHandler<Data = unknown> = <T = any, R extends ResponseType = 'json'>(
   data?: Data,
   opts?: Omit<FetchOptions<R>, 'baseURL' | 'method'>,
 ) => Promise<MappedResponseType<R, T>>
@@ -33,36 +30,27 @@ export function apiRouterBuilder() {
     function p(url: string): ApiRouter {
       return new Proxy(internalTarget, {
         get(_target, key) {
-          if (typeof key === 'symbol')
-            return
+          if (typeof key === 'symbol') return
 
           // Answering `then` would make every route thenable, so a forgotten
           // `.get()` would leave `await api.users` pending forever.
-          if (key === 'then')
-            return
+          if (key === 'then') return
 
           // Logging a route asks for the URL built so far, not for a segment.
-          if (key === 'toString' || key === 'valueOf')
-            return () => url
+          if (key === 'toString' || key === 'valueOf') return () => url
 
           const method = key.toUpperCase()
 
-          if (!SUPPORTED_METHODS.has(method))
-            return p(joinURL(url, key))
+          if (!SUPPORTED_METHODS.has(method)) return p(joinURL(url, key))
 
-          const handler: ApiMethodHandler = <
-            T = any,
-            R extends ResponseType = 'json',
-          >(
+          const handler: ApiMethodHandler = <T = any, R extends ResponseType = 'json'>(
             data?: any,
             opts: FetchOptions<R> = {},
           ) => {
             const requestOptions: FetchOptions<R> = { ...opts, method }
 
-            if (method === 'GET' && data)
-              requestOptions.query = data
-            else if (data)
-              requestOptions.body = data
+            if (method === 'GET' && data) requestOptions.query = data
+            else if (data) requestOptions.body = data
 
             return fetchFn<T, R>(url, requestOptions)
           }

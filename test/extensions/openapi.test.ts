@@ -57,21 +57,26 @@ describe('openAPIBuilder', () => {
       method: 'DELETE',
       path: { petId: 1 },
       headers: {
-        'api_key': 'test',
+        api_key: 'test',
         'x-foo': 'bar',
       },
     })
   })
 
   it('passes the typed call signature to the next extension builder', () => {
-    const client = createRecordedClient().client.with(openAPIBuilder<'petStore'>()).with(openAPIClient => ({
-      pet: (petId: number) => openAPIClient('/pet/{petId}', {
-        method: 'GET',
-        path: { petId },
-      }),
-    }))
+    const client = createRecordedClient()
+      .client.with(openAPIBuilder<'petStore'>())
+      .with((openAPIClient) => ({
+        pet: (petId: number) =>
+          openAPIClient('/pet/{petId}', {
+            method: 'GET',
+            path: { petId },
+          }),
+      }))
 
-    expectTypeOf(client.pet).toEqualTypeOf<(petId: number) => Promise<PetStore<'/pet/{petId}', 'get'>['response']>>()
+    expectTypeOf(client.pet).toEqualTypeOf<
+      (petId: number) => Promise<PetStore<'/pet/{petId}', 'get'>['response']>
+    >()
   })
 
   const samplePet: components['schemas']['Pet'] = {
@@ -120,17 +125,23 @@ describe('openAPIBuilder', () => {
       expectedOptions: { method: 'POST', body: samplePet },
       mockResponse: { ...samplePet, id: 456 },
     },
-  ])('forwards $name to the underlying fetch and returns the response', async ({ path, options, expectedUrl, expectedOptions, mockResponse }) => {
-    const { client: baseClient, fetch } = createRecordedClient()
-    fetch.mockResolvedValue(mockResponse)
-    const client = baseClient.with(openAPIBuilder<'petStore'>())
+  ])(
+    'forwards $name to the underlying fetch and returns the response',
+    async ({ path, options, expectedUrl, expectedOptions, mockResponse }) => {
+      const { client: baseClient, fetch } = createRecordedClient()
+      fetch.mockResolvedValue(mockResponse)
+      const client = baseClient.with(openAPIBuilder<'petStore'>())
 
-    const call = client as unknown as (path: string, options?: Record<string, unknown>) => Promise<unknown>
-    const response = await call(path, options)
+      const call = client as unknown as (
+        path: string,
+        options?: Record<string, unknown>,
+      ) => Promise<unknown>
+      const response = await call(path, options)
 
-    expect(response).toEqual(mockResponse)
-    expect(fetch).toHaveBeenCalledWith(expectedUrl, expectedOptions)
-  })
+      expect(response).toEqual(mockResponse)
+      expect(fetch).toHaveBeenCalledWith(expectedUrl, expectedOptions)
+    },
+  )
 
   it('rejects when the underlying fetch rejects', async () => {
     const { client: baseClient, fetch } = createRecordedClient()

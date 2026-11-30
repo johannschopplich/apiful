@@ -11,7 +11,7 @@ vi.mock('ofetch', () => ({
 }))
 
 describe('resolvePathParams', () => {
-  it.each<{ path: string, params?: Record<string, string>, out?: string }>([
+  it.each<{ path: string; params?: Record<string, string>; out?: string }>([
     // Nothing to replace
     { path: '/users', params: undefined },
     { path: '/users/{id}', params: undefined },
@@ -89,10 +89,14 @@ describe('resolvePathParams', () => {
     expect(resolvePathParams(path, params)).toBe(out)
   })
 
-  it.each(['.', '..'])('throws for the path parameter %s, which would resolve to another path', (value) => {
-    expect(() => resolvePathParams('/users/{id}/posts', { id: value }))
-      .toThrow(`Path parameter \`id\` is \`${value}\`, which would resolve the URL to another path`)
-  })
+  it.each(['.', '..'])(
+    'throws for the path parameter %s, which would resolve to another path',
+    (value) => {
+      expect(() => resolvePathParams('/users/{id}/posts', { id: value })).toThrow(
+        `Path parameter \`id\` is \`${value}\`, which would resolve the URL to another path`,
+      )
+    },
+  )
 })
 
 describe('createOpenAPIClient', () => {
@@ -144,7 +148,9 @@ describe('createOpenAPIClient', () => {
     }
     mockFetch.mockResolvedValue(mockPet)
 
-    const client = createOpenAPIClient<'petStore'>({ baseURL: 'https://petstore3.swagger.io/api/v3' })
+    const client = createOpenAPIClient<'petStore'>({
+      baseURL: 'https://petstore3.swagger.io/api/v3',
+    })
     await client('/pet/{petId}', {
       path: { petId: 123 },
       method: 'GET',
@@ -155,7 +161,9 @@ describe('createOpenAPIClient', () => {
 
   it('forwards body and query options unchanged', async () => {
     mockFetch.mockResolvedValue({})
-    const client = createOpenAPIClient<'petStore'>({ baseURL: 'https://petstore3.swagger.io/api/v3' })
+    const client = createOpenAPIClient<'petStore'>({
+      baseURL: 'https://petstore3.swagger.io/api/v3',
+    })
 
     const newPet = { name: 'Buddy', photoUrls: [] }
     await client('/pet', { method: 'POST', body: newPet })
@@ -223,7 +231,9 @@ describe('createOpenAPIClient', () => {
 
   it('invokes fetch without options when the caller provides none', async () => {
     mockFetch.mockResolvedValue({})
-    const client = createOpenAPIClient<'petStore'>({ baseURL: 'https://petstore3.swagger.io/api/v3' })
+    const client = createOpenAPIClient<'petStore'>({
+      baseURL: 'https://petstore3.swagger.io/api/v3',
+    })
     await client('/store/inventory')
     expect(mockFetch).toHaveBeenCalledWith('/store/inventory', {})
   })
@@ -231,11 +241,11 @@ describe('createOpenAPIClient', () => {
   it('rejects for the path parameter .. rather than throwing', async () => {
     const client = createOpenAPIClient<'petStore'>()
 
-    await expect(client('/pet/{petId}', {
-      path: { petId: '..' as unknown as number },
-    }))
-      .rejects
-      .toThrow('Path parameter `petId` is `..`')
+    await expect(
+      client('/pet/{petId}', {
+        path: { petId: '..' as unknown as number },
+      }),
+    ).rejects.toThrow('Path parameter `petId` is `..`')
   })
 
   it('returns the fetch result unchanged', async () => {
@@ -247,7 +257,9 @@ describe('createOpenAPIClient', () => {
     }
     mockFetch.mockResolvedValue(expected)
 
-    const client = createOpenAPIClient<'petStore'>({ baseURL: 'https://petstore3.swagger.io/api/v3' })
+    const client = createOpenAPIClient<'petStore'>({
+      baseURL: 'https://petstore3.swagger.io/api/v3',
+    })
     const result = await client('/pet/{petId}', {
       path: { petId: 456 },
     })
@@ -259,7 +271,8 @@ describe('createOpenAPIClient', () => {
 /** Creates an actual ofetch instance whose underlying fetch records each request. */
 async function createRecordingFetch(defaultOptions: FetchOptions = {}) {
   const { ofetch: actualOfetch } = await vi.importActual<typeof import('ofetch')>('ofetch')
-  const rawFetch = vi.fn<(input: RequestInfo | URL, init: RequestInit & { headers: Headers }) => Promise<Response>>()
+  const rawFetch = vi
+    .fn<(input: RequestInfo | URL, init: RequestInit & { headers: Headers }) => Promise<Response>>()
     .mockResolvedValue(Response.json([]))
   const fetch = actualOfetch.create(defaultOptions, { fetch: rawFetch as typeof globalThis.fetch })
   return { fetch, rawFetch }

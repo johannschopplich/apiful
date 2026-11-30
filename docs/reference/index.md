@@ -4,20 +4,20 @@ The exported symbols, their type definitions, and the options each one takes. Fo
 
 ## Methods
 
-| Method | What it does |
-|---|---|
-| [`createClient`](/reference/create-client) | Creates a client from default fetch options. Every APIful client starts here. |
+| Method                                                    | What it does                                                                                 |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [`createClient`](/reference/create-client)                | Creates a client from default fetch options. Every APIful client starts here.                |
 | [`createOpenAPIClient`](/reference/create-openapi-client) | Creates a client typed from the generated types of one service, without the extension chain. |
-| [`defineApifulConfig`](/reference/define-apiful-config) | Declares the services the [`generate`](/guide/cli) command reads. |
-| [Type Generator](/reference/type-generator) | Generates the types the `generate` command writes, for tools that write them themselves. |
+| [`defineApifulConfig`](/reference/define-apiful-config)   | Declares the services the [`generate`](/guide/cli) command reads.                            |
+| [Type Generator](/reference/type-generator)               | Generates the types the `generate` command writes, for tools that write them themselves.     |
 
 ## Types
 
-| Type | What it describes |
-|---|---|
-| [`ApiClient`](/reference/api-client) | The client itself: its default options and the `with` method that extends it. |
-| [`HandlerExtensionBuilder`](/reference/handler-extension-builder) | A function that takes the client and returns its call signature. |
-| [`MethodsExtensionBuilder`](/reference/methods-extension-builder) | A function that takes the client and returns named methods to add to it. |
+| Type                                                              | What it describes                                                             |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [`ApiClient`](/reference/api-client)                              | The client itself: its default options and the `with` method that extends it. |
+| [`HandlerExtensionBuilder`](/reference/handler-extension-builder) | A function that takes the client and returns its call signature.              |
+| [`MethodsExtensionBuilder`](/reference/methods-extension-builder) | A function that takes the client and returns named methods to add to it.      |
 
 ## Type Helpers
 

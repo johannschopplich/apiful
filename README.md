@@ -36,8 +36,7 @@ const client = createClient({
   headers: {
     Authorization: `Bearer ${process.env.API_KEY}`,
   },
-})
-  .with(ofetchBuilder())
+}).with(ofetchBuilder())
 ```
 
 ### Built-in Extensions
@@ -49,8 +48,7 @@ const client = createClient({
 ```ts
 import { createClient, ofetchBuilder } from 'apiful'
 
-const api = createClient({ baseURL: 'https://api.example.com' })
-  .with(ofetchBuilder())
+const api = createClient({ baseURL: 'https://api.example.com' }).with(ofetchBuilder())
 
 // GET request to https://api.example.com/users/1
 await api('users/1', { method: 'GET' })
@@ -69,8 +67,7 @@ The `ofetchBuilder` wraps [ofetch](https://github.com/unjs/ofetch) to handle API
 ```ts
 import { apiRouterBuilder, createClient } from 'apiful'
 
-const api = createClient({ baseURL: 'https://api.example.com' })
-  .with(apiRouterBuilder())
+const api = createClient({ baseURL: 'https://api.example.com' }).with(apiRouterBuilder())
 
 // GET request to https://api.example.com/users/1
 await api.users(1).get()
@@ -92,8 +89,9 @@ The `apiRouterBuilder` builds the request from property access: each property ad
 import { createClient, openAPIBuilder } from 'apiful'
 
 // Pass the service name from apiful.config.ts
-const api = createClient({ baseURL: 'https://petstore3.swagger.io/api/v3' })
-  .with(openAPIBuilder<'petStore'>())
+const api = createClient({ baseURL: 'https://petstore3.swagger.io/api/v3' }).with(
+  openAPIBuilder<'petStore'>(),
+)
 
 // Typed parameters and response
 const response = await api('/user/{username}', {

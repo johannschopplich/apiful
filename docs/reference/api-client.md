@@ -5,7 +5,9 @@ The client returned by [`createClient`](/reference/create-client): a callable ob
 ## Type Definition
 
 ```ts
-type ApiClient<Handler = unknown, Methods = unknown> = ApiClientBase<Handler, Methods> & Handler & Methods
+type ApiClient<Handler = unknown, Methods = unknown> = ApiClientBase<Handler, Methods> &
+  Handler &
+  Methods
 
 interface ApiClientBase<Handler, Methods> extends Function {
   defaultOptions: FetchOptions

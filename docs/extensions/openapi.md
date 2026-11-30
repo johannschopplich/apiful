@@ -42,8 +42,9 @@ Reach for `openAPIBuilder` when the client also carries other extensions, and pa
 ```ts
 import { createClient, openAPIBuilder } from 'apiful'
 
-const petStore = createClient({ baseURL: 'https://petstore3.swagger.io/api/v3' })
-  .with(openAPIBuilder<'petStore'>())
+const petStore = createClient({ baseURL: 'https://petstore3.swagger.io/api/v3' }).with(
+  openAPIBuilder<'petStore'>(),
+)
 ```
 
 Everything below works the same for both clients.
@@ -118,17 +119,16 @@ const petStore = createClient({
     if (Array.isArray(tags)) {
       options.query = {
         ...options.query,
-        tags: tags.join(',')
+        tags: tags.join(','),
       }
     }
   },
-})
-  .with(openAPIBuilder<'petStore'>())
+}).with(openAPIBuilder<'petStore'>())
 
 // GET https://petstore3.swagger.io/api/v3/pet/findByTags?tags=tag1,tag2
 const pets = await petStore('/pet/findByTags', {
   query: {
-    tags: ['tag1', 'tag2']
+    tags: ['tag1', 'tag2'],
   },
 })
 ```
@@ -172,10 +172,9 @@ type PetError = FetchResponseError<PetStore<'/pet/{petId}', 'get'>['operation']>
 
 try {
   const pet = await petStore('/pet/{petId}', {
-    path: { petId: 1 }
+    path: { petId: 1 },
   })
-}
-catch (caught) {
+} catch (caught) {
   const { status, data } = caught as PetError
 }
 ```

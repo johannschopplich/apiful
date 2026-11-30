@@ -118,13 +118,7 @@ const REQUIRED_ONLY_KEYS = new Set([
   'xml',
   '$comment',
 ])
-const PRIMITIVE_TYPES = [
-  'boolean',
-  'string',
-  'number',
-  'integer',
-  'null',
-]
+const PRIMITIVE_TYPES = ['boolean', 'string', 'number', 'integer', 'null']
 const BINARY_TYPE = 'Blob | File'
 const JSON_MEDIA_TYPE_RE = /^application\/(?:[\w.+-]+\+)?json(?:;|$)/i
 const MULTIPART_FORM_DATA_RE = /^multipart\/form-data(?:;|$)/i
@@ -150,8 +144,8 @@ export function generateDocumentTypes(document: OpenAPIDocument): string {
     discriminators: { objects: {}, refsHandled: [] },
     hasWithRequired: false,
     hasMediaTypesGroup: hasMediaTypesGroup(clonedDocument.openapi),
-    resolve: $ref => resolveRef(clonedDocument, $ref),
-    resolveOneHop: $ref => resolveRefOneHop(clonedDocument, $ref),
+    resolve: ($ref) => resolveRef(clonedDocument, $ref),
+    resolveOneHop: ($ref) => resolveRefOneHop(clonedDocument, $ref),
     eagerMembers: new WeakMap(),
   }
   context.discriminators = scanDiscriminators(clonedDocument, context)
@@ -161,16 +155,17 @@ export function generateDocumentTypes(document: OpenAPIDocument): string {
   const pathMembers = isObject(clonedDocument.paths)
     ? transformPathsObject(clonedDocument.paths, context)
     : []
-  declarations.push(pathMembers.length
-    ? `export interface paths {\n${pathMembers.join('\n')}\n}`
-    : EMPTY_PATHS)
+  declarations.push(
+    pathMembers.length ? `export interface paths {\n${pathMembers.join('\n')}\n}` : EMPTY_PATHS,
+  )
 
-  declarations.push(isObject(clonedDocument.components)
-    ? `export interface components {\n${transformComponentsObject(clonedDocument.components, context).join('\n')}\n}`
-    : EMPTY_COMPONENTS)
+  declarations.push(
+    isObject(clonedDocument.components)
+      ? `export interface components {\n${transformComponentsObject(clonedDocument.components, context).join('\n')}\n}`
+      : EMPTY_COMPONENTS,
+  )
 
-  if (context.hasWithRequired)
-    declarations.push(WITH_REQUIRED_HELPER)
+  if (context.hasWithRequired) declarations.push(WITH_REQUIRED_HELPER)
 
   return `${declarations.join('\n')}\n`
 }
@@ -198,40 +193,49 @@ function transformPathsObject(pathsObject: Record<string, any>, context: EmitCon
   const members: TSNode[] = []
 
   for (const [url, pathItemObject] of Object.entries(pathsObject)) {
-    if (!isObject(pathItemObject))
-      continue
+    if (!isObject(pathItemObject)) continue
 
     if ('$ref' in pathItemObject) {
-      members.push(propertySignature({
-        name: tsPropertyIndex(url),
-        type: refToType(pathItemObject.$ref),
-        comment: createJSDocComment(pathItemObject, memberIndent),
-        indent: memberIndent,
-      }))
+      members.push(
+        propertySignature({
+          name: tsPropertyIndex(url),
+          type: refToType(pathItemObject.$ref),
+          comment: createJSDocComment(pathItemObject, memberIndent),
+          indent: memberIndent,
+        }),
+      )
       continue
     }
 
-    members.push(propertySignature({
-      name: tsPropertyIndex(url),
-      type: transformPathItemObject(pathItemObject, {
-        ref: createRef(['paths', url]),
-        context,
-      }, memberIndent),
-      indent: memberIndent,
-    }))
+    members.push(
+      propertySignature({
+        name: tsPropertyIndex(url),
+        type: transformPathItemObject(
+          pathItemObject,
+          {
+            ref: createRef(['paths', url]),
+            context,
+          },
+          memberIndent,
+        ),
+        indent: memberIndent,
+      }),
+    )
   }
 
   return members
 }
 
-function transformComponentsObject(componentsObject: Record<string, any>, context: EmitContext): TSNode[] {
+function transformComponentsObject(
+  componentsObject: Record<string, any>,
+  context: EmitContext,
+): TSNode[] {
   const memberIndent = INDENT
   const itemIndent = `${memberIndent}${INDENT}`
   const members: TSNode[] = []
 
   for (const componentGroup of COMPONENT_GROUPS) {
-    if (componentGroup === 'mediaTypes' && !context.hasMediaTypesGroup)
-      continue
+    if (componentGroup === 'mediaTypes' && !context.hasMediaTypesGroup) continue
     const items: TSNode[] = []
 
     for (const [name, item] of Object.entries<any>(componentsObject[componentGroup] ?? {})) {
@@ -264,39 +268,40 @@ function transformComponentsObject(componentsObject: Record<string, any>, contex
           break
       }
 
-      items.push(propertySignature({
-        name: tsPropertyIndex(name),
-        type,
-        comment: createJSDocComment(item, itemIndent),
-        indent: itemIndent,
-      }))
+      items.push(
+        propertySignature({
+          name: tsPropertyIndex(name),
+          type,
+          comment: createJSDocComment(item, itemIndent),
+          indent: itemIndent,
+        }),
+      )
     }
 
-    members.push(propertySignature({
-      name: componentGroup,
-      type: items.length
-        ? typeLiteral(items, memberIndent)
-        : NEVER,
-      indent: memberIndent,
-    }))
+    members.push(
+      propertySignature({
+        name: componentGroup,
+        type: items.length ? typeLiteral(items, memberIndent) : NEVER,
+        indent: memberIndent,
+      }),
+    )
   }
 
   return members
 }
 
-function transformPathItemObject(pathItem: Record<string, any>, options: TransformOptions, indent: string): TSNode {
-  if ('$ref' in pathItem)
-    return refToType(pathItem.$ref)
+function transformPathItemObject(
+  pathItem: Record<string, any>,
+  options: TransformOptions,
+  indent: string,
+): TSNode {
+  if ('$ref' in pathItem) return refToType(pathItem.$ref)
 
   const memberIndent = `${indent}${INDENT}`
   const members: TSNode[] = []
-  const operations: [method: string, operation: any, ref: string][] = PATH_ITEM_METHODS
-    .filter(method => pathItem[method])
-    .map(method => [
-      method,
-      pathItem[method],
-      createRef([options.ref, method]),
-    ])
+  const operations: [method: string, operation: any, ref: string][] = PATH_ITEM_METHODS.filter(
+    (method) => pathItem[method],
+  ).map((method) => [method, pathItem[method], createRef([options.ref, method])])
 
   // OpenAPI 3.2 keys custom methods by their spelling on the wire; `paths` keys every method in lowercase.
   for (const [method, operation] of Object.entries<any>(pathItem.additionalOperations ?? {})) {
@@ -314,8 +319,7 @@ function transformPathItemObject(pathItem: Record<string, any>, options: Transfo
     let operationType: TSNode
     if ('$ref' in operationObject) {
       operationType = refToType(operationObject.$ref)
-    }
-    else {
+    } else {
       // Operation parameters come last and override a path-level parameter of the same location and name.
       const keyedParameters: Record<string, ParameterObject | ReferenceObject> = {}
       for (const parameter of [
@@ -339,56 +343,72 @@ function transformPathItemObject(pathItem: Record<string, any>, options: Transfo
       )
     }
 
-    members.push(propertySignature({
-      name: tsPropertyIndex(method),
-      type: operationType,
-      comment: createJSDocComment(operationObject, memberIndent),
-      indent: memberIndent,
-    }))
+    members.push(
+      propertySignature({
+        name: tsPropertyIndex(method),
+        type: operationType,
+        comment: createJSDocComment(operationObject, memberIndent),
+        indent: memberIndent,
+      }),
+    )
   }
 
   return typeLiteral(members, indent)
 }
 
 /** Returns the members of an operation's object type, not the type itself. */
-function transformOperationObject(operationObject: Record<string, any>, options: TransformOptions, indent: string): TSNode[] {
+function transformOperationObject(
+  operationObject: Record<string, any>,
+  options: TransformOptions,
+  indent: string,
+): TSNode[] {
   const members: TSNode[] = [
     transformParametersArray(operationObject.parameters ?? [], options, indent),
   ]
 
   if (operationObject.requestBody) {
     const requestBody = operationObject.requestBody
-    const requestBodyType = '$ref' in requestBody
-      ? refToType(requestBody.$ref)
-      : transformRequestBodyObject(requestBody, {
-          ...options,
-          ref: createRef([options.ref, 'requestBody']),
-        }, indent)
-    const isRequired = !!('$ref' in requestBody
-      ? options.context.resolve(requestBody.$ref)
-      : requestBody)?.required
-    members.push(propertySignature({
-      name: 'requestBody',
-      type: requestBodyType,
-      optional: !isRequired,
-      comment: createJSDocComment(requestBody, indent),
-      indent,
-    }))
-  }
-  else {
-    members.push(propertySignature({
-      name: 'requestBody',
-      optional: true,
-      type: NEVER,
-      indent,
-    }))
+    const requestBodyType =
+      '$ref' in requestBody
+        ? refToType(requestBody.$ref)
+        : transformRequestBodyObject(
+            requestBody,
+            {
+              ...options,
+              ref: createRef([options.ref, 'requestBody']),
+            },
+            indent,
+          )
+    const isRequired = !!(
+      '$ref' in requestBody ? options.context.resolve(requestBody.$ref) : requestBody
+    )?.required
+    members.push(
+      propertySignature({
+        name: 'requestBody',
+        type: requestBodyType,
+        optional: !isRequired,
+        comment: createJSDocComment(requestBody, indent),
+        indent,
+      }),
+    )
+  } else {
+    members.push(
+      propertySignature({
+        name: 'requestBody',
+        optional: true,
+        type: NEVER,
+        indent,
+      }),
+    )
   }
 
-  members.push(propertySignature({
-    name: 'responses',
-    type: transformResponsesObject(operationObject.responses ?? {}, options, indent),
-    indent,
-  }))
+  members.push(
+    propertySignature({
+      name: 'responses',
+      type: transformResponsesObject(operationObject.responses ?? {}, options, indent),
+      indent,
+    }),
+  )
 
   return members
 }
@@ -404,7 +424,7 @@ function transformParametersArray(
 ): TSNode {
   const locationIndent = `${indent}${INDENT}`
   const parameterIndent = `${locationIndent}${INDENT}`
-  const parameters = parametersArray.map(original => ({
+  const parameters = parametersArray.map((original) => ({
     original,
     resolved: resolveParameter(original, options.context),
   }))
@@ -415,41 +435,46 @@ function transformParametersArray(
     const optionalFlags: boolean[] = []
 
     for (const { original, resolved } of parameters) {
-      if (resolved?.in !== location)
-        continue
+      if (resolved?.in !== location) continue
       const isOptional = isParameterOptional(resolved, options.context)
       optionalFlags.push(isOptional)
-      members.push(propertySignature({
-        name: tsPropertyIndex(resolved.name),
-        type: transformParameter(original, resolved, options, parameterIndent),
-        optional: isOptional,
-        comment: createJSDocComment(resolved, parameterIndent),
-        indent: parameterIndent,
-      }))
+      members.push(
+        propertySignature({
+          name: tsPropertyIndex(resolved.name),
+          type: transformParameter(original, resolved, options, parameterIndent),
+          optional: isOptional,
+          comment: createJSDocComment(resolved, parameterIndent),
+          indent: parameterIndent,
+        }),
+      )
     }
 
-    let type = members.length
-      ? typeLiteral(members, locationIndent)
-      : undefined
+    let type = members.length ? typeLiteral(members, locationIndent) : undefined
     let isOptional = optionalFlags.every(Boolean)
 
-    const querystring = location === 'query'
-      ? parameters.find(({ resolved }) => resolved?.in === 'querystring')
-      : undefined
+    const querystring =
+      location === 'query'
+        ? parameters.find(({ resolved }) => resolved?.in === 'querystring')
+        : undefined
     if (querystring) {
-      const querystringType = transformParameter(querystring.original, querystring.resolved!, options, locationIndent)
-      type = type
-        ? tsIntersection([type, querystringType])
-        : querystringType
+      const querystringType = transformParameter(
+        querystring.original,
+        querystring.resolved!,
+        options,
+        locationIndent,
+      )
+      type = type ? tsIntersection([type, querystringType]) : querystringType
       isOptional = isOptional && !querystring.resolved!.required
     }
 
-    locationMembers.push(propertySignature({
-      name: location,
-      type: type ?? NEVER,
-      optional: isOptional,
-      indent: locationIndent,
-    }))
+    locationMembers.push(
+      propertySignature({
+        name: location,
+        type: type ?? NEVER,
+        optional: isOptional,
+        indent: locationIndent,
+      }),
+    )
   }
 
   return propertySignature({
@@ -471,15 +496,14 @@ function transformParameter(
 ): TSNode {
   if ('$ref' in original && original.$ref.startsWith('#/components/parameters/'))
     return refToType(original.$ref, resolved)
-  return transformParameterObject(resolved, {
-    ...options,
-    ref: createRef([
-      options.ref,
-      'parameters',
-      resolved.in,
-      resolved.name,
-    ]),
-  }, indent)
+  return transformParameterObject(
+    resolved,
+    {
+      ...options,
+      ref: createRef([options.ref, 'parameters', resolved.in, resolved.name]),
+    },
+    indent,
+  )
 }
 
 /**
@@ -487,54 +511,79 @@ function transformParameter(
  * by `content` instead takes its schema where the value is an object serialized as JSON
  * into the query, or is the OpenAPI 3.2 `querystring` as a whole.
  */
-function transformParameterObject(parameterObject: ParameterObject, options: TransformOptions, indent: string): TSNode {
-  if (parameterObject.schema)
-    return transformSchemaObject(parameterObject.schema, options, indent)
+function transformParameterObject(
+  parameterObject: ParameterObject,
+  options: TransformOptions,
+  indent: string,
+): TSNode {
+  if (parameterObject.schema) return transformSchemaObject(parameterObject.schema, options, indent)
 
   const [mediaType, mediaTypeObject] = Object.entries(parameterObject.content ?? {})[0] ?? []
   if (mediaType && mediaTypeObject?.schema) {
     if (parameterObject.in === 'querystring')
       return transformSchemaObject(mediaTypeObject.schema, options, indent)
-    if (parameterObject.in === 'query' && JSON_MEDIA_TYPE_RE.test(mediaType) && isObjectSchema(mediaTypeObject.schema, options.context))
+    if (
+      parameterObject.in === 'query' &&
+      JSON_MEDIA_TYPE_RE.test(mediaType) &&
+      isObjectSchema(mediaTypeObject.schema, options.context)
+    )
       return transformSchemaObject(mediaTypeObject.schema, options, indent)
   }
 
   return STRING
 }
 
-function transformRequestBodyObject(requestBodyObject: Record<string, any>, options: TransformOptions, indent: string): TSNode {
+function transformRequestBodyObject(
+  requestBodyObject: Record<string, any>,
+  options: TransformOptions,
+  indent: string,
+): TSNode {
   const memberIndent = `${indent}${INDENT}`
   const contentIndent = `${memberIndent}${INDENT}`
   const members: TSNode[] = []
 
-  for (const [contentType, mediaTypeObject] of Object.entries<any>(requestBodyObject.content ?? {})) {
-    members.push(propertySignature({
-      name: tsPropertyIndex(contentType),
-      type: transformRequestMediaType(contentType, mediaTypeObject, {
-        ...options,
-        ref: createRef([options.ref, 'content', contentType]),
-      }, contentIndent),
-      comment: createJSDocComment(mediaTypeObject, contentIndent),
-      indent: contentIndent,
-    }))
+  for (const [contentType, mediaTypeObject] of Object.entries<any>(
+    requestBodyObject.content ?? {},
+  )) {
+    members.push(
+      propertySignature({
+        name: tsPropertyIndex(contentType),
+        type: transformRequestMediaType(
+          contentType,
+          mediaTypeObject,
+          {
+            ...options,
+            ref: createRef([options.ref, 'content', contentType]),
+          },
+          contentIndent,
+        ),
+        comment: createJSDocComment(mediaTypeObject, contentIndent),
+        indent: contentIndent,
+      }),
+    )
   }
 
   if (!members.length) {
-    members.push(propertySignature({
-      name: tsPropertyIndex('*/*'),
-      optional: true,
-      type: NEVER,
-      indent: contentIndent,
-    }))
+    members.push(
+      propertySignature({
+        name: tsPropertyIndex('*/*'),
+        optional: true,
+        type: NEVER,
+        indent: contentIndent,
+      }),
+    )
   }
 
-  return typeLiteral([
-    propertySignature({
-      name: 'content',
-      type: typeLiteral(members, memberIndent),
-      indent: memberIndent,
-    }),
-  ], indent)
+  return typeLiteral(
+    [
+      propertySignature({
+        name: 'content',
+        type: typeLiteral(members, memberIndent),
+        indent: memberIndent,
+      }),
+    ],
+    indent,
+  )
 }
 
 /**
@@ -542,111 +591,151 @@ function transformRequestBodyObject(requestBodyObject: Record<string, any>, opti
  * request sets an `application/x-www-form-urlencoded` content type, so a multipart body is typed
  * as the `FormData` it sends as is, and a urlencoded body takes a `URLSearchParams` besides its schema.
  */
-function transformRequestMediaType(contentType: string, mediaTypeObject: Record<string, any>, options: TransformOptions, indent: string): TSNode {
-  if (MULTIPART_FORM_DATA_RE.test(contentType))
-    return 'FormData'
+function transformRequestMediaType(
+  contentType: string,
+  mediaTypeObject: Record<string, any>,
+  options: TransformOptions,
+  indent: string,
+): TSNode {
+  if (MULTIPART_FORM_DATA_RE.test(contentType)) return 'FormData'
   const mediaType = transformMediaTypeObject(mediaTypeObject, options, indent)
-  return FORM_URLENCODED_RE.test(contentType)
-    ? tsUnion([mediaType, 'URLSearchParams'])
-    : mediaType
+  return FORM_URLENCODED_RE.test(contentType) ? tsUnion([mediaType, 'URLSearchParams']) : mediaType
 }
 
-function transformResponsesObject(responsesObject: Record<string, any>, options: TransformOptions, indent: string): TSNode {
+function transformResponsesObject(
+  responsesObject: Record<string, any>,
+  options: TransformOptions,
+  indent: string,
+): TSNode {
   const memberIndent = `${indent}${INDENT}`
   const members: TSNode[] = []
 
   for (const [responseCode, responseObject] of Object.entries<any>(responsesObject)) {
-    members.push(propertySignature({
-      name: tsPropertyIndex(responseCode),
-      type: '$ref' in responseObject
-        ? refToType(responseObject.$ref)
-        : transformResponseObject(responseObject, {
-            ...options,
-            ref: createRef([options.ref, 'responses', responseCode]),
-          }, memberIndent),
-      comment: createJSDocComment(responseObject, memberIndent),
-      indent: memberIndent,
-    }))
+    members.push(
+      propertySignature({
+        name: tsPropertyIndex(responseCode),
+        type:
+          '$ref' in responseObject
+            ? refToType(responseObject.$ref)
+            : transformResponseObject(
+                responseObject,
+                {
+                  ...options,
+                  ref: createRef([options.ref, 'responses', responseCode]),
+                },
+                memberIndent,
+              ),
+        comment: createJSDocComment(responseObject, memberIndent),
+        indent: memberIndent,
+      }),
+    )
   }
 
-  return members.length
-    ? typeLiteral(members, indent)
-    : NEVER
+  return members.length ? typeLiteral(members, indent) : NEVER
 }
 
-function transformResponseObject(responseObject: Record<string, any>, options: TransformOptions, indent: string): TSNode {
+function transformResponseObject(
+  responseObject: Record<string, any>,
+  options: TransformOptions,
+  indent: string,
+): TSNode {
   const memberIndent = `${indent}${INDENT}`
   const nestedIndent = `${memberIndent}${INDENT}`
   const headerMembers: TSNode[] = []
 
   for (const [name, headerObject] of Object.entries<any>(responseObject.headers ?? {})) {
-    headerMembers.push(propertySignature({
-      name: tsPropertyIndex(name),
-      type: '$ref' in headerObject
-        ? refToType(headerObject.$ref)
-        : transformHeaderObject(headerObject, {
-            ...options,
-            ref: createRef([options.ref, 'headers', name]),
-          }, nestedIndent),
-      optional: !('$ref' in headerObject) && !headerObject.required,
-      comment: createJSDocComment(headerObject, nestedIndent),
-      indent: nestedIndent,
-    }))
+    headerMembers.push(
+      propertySignature({
+        name: tsPropertyIndex(name),
+        type:
+          '$ref' in headerObject
+            ? refToType(headerObject.$ref)
+            : transformHeaderObject(
+                headerObject,
+                {
+                  ...options,
+                  ref: createRef([options.ref, 'headers', name]),
+                },
+                nestedIndent,
+              ),
+        optional: !('$ref' in headerObject) && !headerObject.required,
+        comment: createJSDocComment(headerObject, nestedIndent),
+        indent: nestedIndent,
+      }),
+    )
   }
   // A response may carry headers its definition leaves out.
   headerMembers.push(indexSignature({ keyName: 'name', valueType: UNKNOWN, indent: nestedIndent }))
 
   const contentMembers: TSNode[] = []
   for (const [contentType, mediaTypeObject] of Object.entries<any>(responseObject.content ?? {})) {
-    contentMembers.push(propertySignature({
-      name: tsPropertyIndex(contentType),
-      type: transformMediaTypeObject(mediaTypeObject, {
-        ...options,
-        ref: createRef([options.ref, 'content', contentType]),
-      }, nestedIndent),
-      comment: createJSDocComment(mediaTypeObject, nestedIndent),
-      indent: nestedIndent,
-    }))
+    contentMembers.push(
+      propertySignature({
+        name: tsPropertyIndex(contentType),
+        type: transformMediaTypeObject(
+          mediaTypeObject,
+          {
+            ...options,
+            ref: createRef([options.ref, 'content', contentType]),
+          },
+          nestedIndent,
+        ),
+        comment: createJSDocComment(mediaTypeObject, nestedIndent),
+        indent: nestedIndent,
+      }),
+    )
   }
 
-  return typeLiteral([
-    propertySignature({
-      name: 'headers',
-      type: typeLiteral(headerMembers, memberIndent),
-      indent: memberIndent,
-    }),
-    contentMembers.length
-      ? propertySignature({
-          name: 'content',
-          type: typeLiteral(contentMembers, memberIndent),
-          indent: memberIndent,
-        })
-      : propertySignature({
-          name: 'content',
-          optional: true,
-          type: NEVER,
-          indent: memberIndent,
-        }),
-  ], indent)
+  return typeLiteral(
+    [
+      propertySignature({
+        name: 'headers',
+        type: typeLiteral(headerMembers, memberIndent),
+        indent: memberIndent,
+      }),
+      contentMembers.length
+        ? propertySignature({
+            name: 'content',
+            type: typeLiteral(contentMembers, memberIndent),
+            indent: memberIndent,
+          })
+        : propertySignature({
+            name: 'content',
+            optional: true,
+            type: NEVER,
+            indent: memberIndent,
+          }),
+    ],
+    indent,
+  )
 }
 
-function transformHeaderObject(headerObject: Record<string, any>, options: TransformOptions, indent: string): TSNode {
-  if (headerObject.schema)
-    return transformSchemaObject(headerObject.schema, options, indent)
+function transformHeaderObject(
+  headerObject: Record<string, any>,
+  options: TransformOptions,
+  indent: string,
+): TSNode {
+  if (headerObject.schema) return transformSchemaObject(headerObject.schema, options, indent)
 
   if (headerObject.content) {
     const memberIndent = `${indent}${INDENT}`
     const members: TSNode[] = []
     for (const [contentType, mediaTypeObject] of Object.entries<any>(headerObject.content)) {
-      members.push(propertySignature({
-        name: tsPropertyIndex(contentType),
-        type: transformMediaTypeObject(mediaTypeObject, {
-          ...options,
-          ref: createRef([options.ref, 'content', contentType]),
-        }, memberIndent),
-        comment: createJSDocComment(mediaTypeObject, memberIndent),
-        indent: memberIndent,
-      }))
+      members.push(
+        propertySignature({
+          name: tsPropertyIndex(contentType),
+          type: transformMediaTypeObject(
+            mediaTypeObject,
+            {
+              ...options,
+              ref: createRef([options.ref, 'content', contentType]),
+            },
+            memberIndent,
+          ),
+          comment: createJSDocComment(mediaTypeObject, memberIndent),
+          indent: memberIndent,
+        }),
+      )
     }
     return typeLiteral(members, indent)
   }
@@ -654,9 +743,12 @@ function transformHeaderObject(headerObject: Record<string, any>, options: Trans
   return UNKNOWN
 }
 
-function transformMediaTypeObject(mediaTypeObject: Record<string, any>, options: TransformOptions, indent: string): TSNode {
-  if ('$ref' in mediaTypeObject)
-    return refToType(mediaTypeObject.$ref)
+function transformMediaTypeObject(
+  mediaTypeObject: Record<string, any>,
+  options: TransformOptions,
+  indent: string,
+): TSNode {
+  if ('$ref' in mediaTypeObject) return refToType(mediaTypeObject.$ref)
   return mediaTypeObject.schema
     ? transformSchemaObject(mediaTypeObject.schema, options, indent)
     : UNKNOWN
@@ -667,109 +759,126 @@ function transformSchemaObject(
   options: TransformOptions,
   indent: string,
 ): TSNode {
-  if (!schemaObject)
-    return NEVER
+  if (!schemaObject) return NEVER
   // A `true` schema accepts anything.
-  if (schemaObject === true)
-    return UNKNOWN
+  if (schemaObject === true) return UNKNOWN
   if (Array.isArray(schemaObject) || typeof schemaObject !== 'object') {
-    throw new TypeError(`Expected a schema object, received ${Array.isArray(schemaObject)
-      ? 'an array'
-      : typeof schemaObject} at \`${options.ref}\``)
+    throw new TypeError(
+      `Expected a schema object, received ${
+        Array.isArray(schemaObject) ? 'an array' : typeof schemaObject
+      } at \`${options.ref}\``,
+    )
   }
 
-  if ('$ref' in schemaObject)
-    return transformSchemaRef(schemaObject.$ref, options, indent)
+  if ('$ref' in schemaObject) return transformSchemaRef(schemaObject.$ref, options, indent)
 
-  if ('const' in schemaObject)
-    return tsLiteral(schemaObject.const, indent)
+  if ('const' in schemaObject) return tsLiteral(schemaObject.const, indent)
 
   // An enum on an object schema is a list of variants, handled with `oneOf` below.
-  if (Array.isArray(schemaObject.enum) && schemaObject.type !== 'object' && !('properties' in schemaObject)) {
+  if (
+    Array.isArray(schemaObject.enum) &&
+    schemaObject.type !== 'object' &&
+    !('properties' in schemaObject)
+  ) {
     const hasAdditionalProperties = !!schemaObject.additionalProperties
     if (!hasAdditionalProperties || schemaObject.type === 'string') {
       const enumTypes = schemaObject.enum.map((value: unknown) => tsLiteral(value, indent))
-      if (isNullableSchema(schemaObject))
-        enumTypes.push(NULL)
+      if (isNullableSchema(schemaObject)) enumTypes.push(NULL)
       const unionType = tsUnion(enumTypes)
       // An open string enum also accepts any other string.
       return hasAdditionalProperties
-        ? tsUnion([
-            unionType,
-            tsIntersection([STRING, '{}']),
-          ])
+        ? tsUnion([unionType, tsIntersection([STRING, '{}'])])
         : unionType
     }
   }
 
   const siblingProperties: unknown = schemaObject.properties
-  const collectUnionCompositions = (items: (SchemaObject | ReferenceObject)[], unionKey: 'anyOf' | 'oneOf'): TSNode[] =>
+  const collectUnionCompositions = (
+    items: (SchemaObject | ReferenceObject)[],
+    unionKey: 'anyOf' | 'oneOf',
+  ): TSNode[] =>
     items.map((item, index) => {
       const itemOptions: TransformOptions = {
         ...options,
-        ref: createRef([
-          options.ref,
-          unionKey,
-          String(index),
-        ]),
+        ref: createRef([options.ref, unionKey, String(index)]),
       }
       // A member that only lists required keys requires them of the properties beside it.
       if (isRequiredOnlySchema(item) && item.required?.length && isObject(siblingProperties)) {
         const memberIndent = `${indent}${INDENT}`
-        return typeLiteral(item.required.map((key: string) => propertySignature({
-          name: tsPropertyIndex(key),
-          type: Object.hasOwn(siblingProperties, key)
-            ? transformSchemaObject(siblingProperties[key], { ...itemOptions, member: undefined }, memberIndent)
-            : UNKNOWN,
-          indent: memberIndent,
-        })), indent)
+        return typeLiteral(
+          item.required.map((key: string) =>
+            propertySignature({
+              name: tsPropertyIndex(key),
+              type: Object.hasOwn(siblingProperties, key)
+                ? transformSchemaObject(
+                    siblingProperties[key],
+                    { ...itemOptions, member: undefined },
+                    memberIndent,
+                  )
+                : UNKNOWN,
+              indent: memberIndent,
+            }),
+          ),
+          indent,
+        )
       }
       return transformSchemaObject(item, itemOptions, indent)
     })
 
-  const collectAllOfCompositions = (items: (SchemaObject | ReferenceObject)[], required: string[] = []): TSNode[] => {
+  const collectAllOfCompositions = (
+    items: (SchemaObject | ReferenceObject)[],
+    required: string[] = [],
+  ): TSNode[] => {
     return items.map((item) => {
       let itemType: TSNode
       if ('$ref' in item) {
         const parentSchema = options.context.resolve<SchemaObject>(item.$ref)
         // A parent whose `oneOf` lists this schema back would make each type contain the other,
         // so it is inlined without the union of its children.
-        itemType = isObject(parentSchema) && hasOneOfMember(parentSchema, options.ref)
-          ? transformSchemaObject({ ...parentSchema, oneOf: undefined, discriminator: undefined }, { ...options, ref: item.$ref }, indent)
-          : transformSchemaObject(item, options, indent)
+        itemType =
+          isObject(parentSchema) && hasOneOfMember(parentSchema, options.ref)
+            ? transformSchemaObject(
+                { ...parentSchema, oneOf: undefined, discriminator: undefined },
+                { ...options, ref: item.$ref },
+                indent,
+              )
+            : transformSchemaObject(item, options, indent)
         // The keys the schema requires become required on a referenced schema, unless discriminator handling already did.
         if (
-          isObject(parentSchema)
-          && 'properties' in parentSchema
-          && !options.context.discriminators.refsHandled.includes(item.$ref)
+          isObject(parentSchema) &&
+          'properties' in parentSchema &&
+          !options.context.discriminators.refsHandled.includes(item.$ref)
         ) {
-          const validRequiredKeys = required.filter(key => !!parentSchema.properties?.[key])
+          const validRequiredKeys = required.filter((key) => !!parentSchema.properties?.[key])
           if (validRequiredKeys.length) {
             itemType = tsWithRequired(itemType, validRequiredKeys)
             options.context.hasWithRequired = true
           }
         }
-      }
-      else {
+      } else {
         const itemRequired = [...required]
         if (typeof item === 'object' && Array.isArray(item.required))
           itemRequired.push(...item.required)
         itemType = transformSchemaObject({ ...item, required: itemRequired }, options, indent)
       }
 
-      const discriminator = ('$ref' in item && options.context.discriminators.objects[item.$ref]) || item.discriminator
-      if (!discriminator)
-        return itemType
-      const parentSchema = '$ref' in item
-        ? options.context.resolve<SchemaObject>(item.$ref)
-        : item
+      const discriminator =
+        ('$ref' in item && options.context.discriminators.objects[item.$ref]) || item.discriminator
+      if (!discriminator) return itemType
+      const parentSchema = '$ref' in item ? options.context.resolve<SchemaObject>(item.$ref) : item
       // `Omit` keeps only the index signature of a type that has one, so such a parent keeps its
       // discriminator property, which the value of the schema narrows.
-      if (isObject(parentSchema) && (parentSchema.additionalProperties || parentSchema.patternProperties))
+      if (
+        isObject(parentSchema) &&
+        (parentSchema.additionalProperties || parentSchema.patternProperties)
+      )
         return itemType
-      return tsOmit(isObject(parentSchema) && isNullableSchema(parentSchema)
-        ? `NonNullable<${itemType}>`
-        : itemType, [discriminator.propertyName])
+      return tsOmit(
+        isObject(parentSchema) && isNullableSchema(parentSchema)
+          ? `NonNullable<${itemType}>`
+          : itemType,
+        [discriminator.propertyName],
+      )
     })
   }
 
@@ -778,23 +887,21 @@ function transformSchemaObject(
 
   // A list of types already applies `allOf` and `anyOf` to each of its types but `null` and those
   // left to `oneOf`, so applying them again here would drop the `null`.
-  const appliesCompositionsPerType = Array.isArray(schemaObject.type)
-    && schemaObject.type.some((type: unknown) => typeof type === 'string' && type !== 'null' && !isTypeLeftToOneOf(schemaObject, type))
+  const appliesCompositionsPerType =
+    Array.isArray(schemaObject.type) &&
+    schemaObject.type.some(
+      (type: unknown) =>
+        typeof type === 'string' && type !== 'null' && !isTypeLeftToOneOf(schemaObject, type),
+    )
   const coreObjectType = transformSchemaObjectCore(schemaObject, options, indent)
   const allOfTypes = appliesCompositionsPerType
     ? []
     : collectAllOfCompositions(schemaObject.allOf ?? [], schemaObject.required)
   if (coreObjectType || allOfTypes.length) {
-    const allOfType = allOfTypes.length
-      ? tsIntersection(allOfTypes)
-      : undefined
+    const allOfType = allOfTypes.length ? tsIntersection(allOfTypes) : undefined
     finalType = tsIntersection([
-      ...(coreObjectType
-        ? [coreObjectType]
-        : []),
-      ...(allOfType
-        ? [allOfType]
-        : []),
+      ...(coreObjectType ? [coreObjectType] : []),
+      ...(allOfType ? [allOfType] : []),
     ])
   }
 
@@ -802,27 +909,27 @@ function transformSchemaObject(
   const anyOfTypes = appliesCompositionsPerType
     ? []
     : collectUnionCompositions(schemaObject.anyOf ?? [], 'anyOf')
-  if (anyOfTypes.length)
-    finalType = applyUnionComposition(finalType, anyOfTypes)
+  if (anyOfTypes.length) finalType = applyUnionComposition(finalType, anyOfTypes)
 
   const oneOfTypes = collectUnionCompositions(
     schemaObject.oneOf || (schemaObject.type === 'object' && schemaObject.enum) || [],
     'oneOf',
   )
-  if (oneOfTypes.length)
-    finalType = applyUnionComposition(finalType, oneOfTypes)
+  if (oneOfTypes.length) finalType = applyUnionComposition(finalType, oneOfTypes)
 
   // An object schema without a `properties` or `additionalProperties` key admits any properties.
-  if (!finalType && schemaObject.type === 'object' && !('properties' in schemaObject) && !('additionalProperties' in schemaObject))
+  if (
+    !finalType &&
+    schemaObject.type === 'object' &&
+    !('properties' in schemaObject) &&
+    !('additionalProperties' in schemaObject)
+  )
     finalType = tsRecord(STRING, UNKNOWN)
   if (!finalType) {
-    finalType = 'type' in schemaObject
-      ? tsRecord(STRING, NEVER)
-      : UNKNOWN
+    finalType = 'type' in schemaObject ? tsRecord(STRING, NEVER) : UNKNOWN
   }
 
-  if (finalType !== UNKNOWN && schemaObject.nullable)
-    finalType = tsNullable([finalType])
+  if (finalType !== UNKNOWN && schemaObject.nullable) finalType = tsNullable([finalType])
 
   return finalType
 }
@@ -832,14 +939,10 @@ function transformSchemaObject(
  * unless the members are all primitive or the schema is typed `null`, which both read as a union.
  */
 function applyUnionComposition(type: TSNode | undefined, unionTypes: TSNode[]): TSNode {
-  if (!type)
-    return tsUnion(unionTypes)
+  if (!type) return tsUnion(unionTypes)
   return type === NULL || unionTypes.every(tsIsPrimitive)
     ? tsUnion([type, ...unionTypes])
-    : tsIntersection([
-        type,
-        tsUnion(unionTypes),
-      ])
+    : tsIntersection([type, tsUnion(unionTypes)])
 }
 
 /**
@@ -854,22 +957,26 @@ function transformSchemaRef(ref: string, options: TransformOptions, indent: stri
     const { member, context } = options
     const target = context.resolveOneHop<unknown>(ref)
     // A type made of itself outside any object literal fails to compile (TS2502), as in `string | JsonValue[]`.
-    if (member && isObject(target) && (target === member || collectEagerMembers(target, context).has(member)))
+    if (
+      member &&
+      isObject(target) &&
+      (target === member || collectEagerMembers(target, context).has(member))
+    )
       return UNKNOWN
     return indexedType
   }
 
   const targetSchema = options.context.resolveOneHop<SchemaObject | boolean>(ref)
-  if (targetSchema === undefined || options.inlinedRefs?.includes(ref))
-    return UNKNOWN
-  return transformSchemaObject(targetSchema, {
-    ...options,
-    ref,
-    inlinedRefs: [
-      ...(options.inlinedRefs ?? []),
+  if (targetSchema === undefined || options.inlinedRefs?.includes(ref)) return UNKNOWN
+  return transformSchemaObject(
+    targetSchema,
+    {
+      ...options,
       ref,
-    ],
-  }, indent)
+      inlinedRefs: [...(options.inlinedRefs ?? []), ref],
+    },
+    indent,
+  )
 }
 
 /**
@@ -889,27 +996,28 @@ function schemaRefToType(ref: string, context: EmitContext): TSNode | undefined 
   for (let index = 3; index < segments.length; index += 2) {
     const memberGroup = segments[index]!
     const memberName = segments[index + 1]!
-    if ((memberGroup !== 'properties' && memberGroup !== '$defs') || !hasIndexableMembers(schemaObject))
+    if (
+      (memberGroup !== 'properties' && memberGroup !== '$defs') ||
+      !hasIndexableMembers(schemaObject)
+    )
       return undefined
     const members = schemaObject[memberGroup]
-    if (!isObject(members) || !Object.hasOwn(members, memberName))
-      return undefined
+    if (!isObject(members) || !Object.hasOwn(members, memberName)) return undefined
 
-    const parentType = isOptional || isNullableSchema(schemaObject)
-      ? `NonNullable<${type}>`
-      : type
+    const parentType = isOptional || isNullableSchema(schemaObject) ? `NonNullable<${type}>` : type
     // The `$defs` member is optional.
-    type = memberGroup === '$defs'
-      ? tsIndexedAccess(`NonNullable<${tsIndexedAccess(parentType, '$defs')}>`, memberName)
-      : tsIndexedAccess(parentType, memberName)
-    isOptional = memberGroup === 'properties' && !(Array.isArray(schemaObject.required) && schemaObject.required.includes(memberName))
+    type =
+      memberGroup === '$defs'
+        ? tsIndexedAccess(`NonNullable<${tsIndexedAccess(parentType, '$defs')}>`, memberName)
+        : tsIndexedAccess(parentType, memberName)
+    isOptional =
+      memberGroup === 'properties' &&
+      !(Array.isArray(schemaObject.required) && schemaObject.required.includes(memberName))
     schemaObject = members[memberName]
   }
 
   // The schema of an optional property describes its value, never its absence.
-  return isOptional
-    ? `Exclude<${type}, undefined>`
-    : type
+  return isOptional ? `Exclude<${type}, undefined>` : type
 }
 
 /**
@@ -918,53 +1026,50 @@ function schemaRefToType(ref: string, context: EmitContext): TSNode | undefined 
  */
 function collectEagerMembers(schemaObject: object, context: EmitContext): Set<object> {
   const memoized = context.eagerMembers.get(schemaObject)
-  if (memoized)
-    return memoized
+  if (memoized) return memoized
   const members = new Set<object>()
   // Set before the walk, so a member reached again while collecting counts as collected.
   context.eagerMembers.set(schemaObject, members)
 
   const inlinedNodes = new Set<object>()
   const walk = (node: unknown, owner: object): void => {
-    if (!isObject(node))
-      return
+    if (!isObject(node)) return
     if (typeof node.$ref === 'string') {
       const target = context.resolveOneHop<unknown>(node.$ref)
-      if (!isObject(target))
-        return
+      if (!isObject(target)) return
       if (schemaRefToType(node.$ref, context)) {
         members.add(target)
-        for (const member of collectEagerMembers(target, context))
-          members.add(member)
-      }
-      else if (!inlinedNodes.has(target)) {
+        for (const member of collectEagerMembers(target, context)) members.add(member)
+      } else if (!inlinedNodes.has(target)) {
         inlinedNodes.add(target)
         walk(target, target)
       }
       return
     }
-    for (const item of Array.isArray(node.allOf)
-      ? node.allOf
-      : []) {
+    for (const item of Array.isArray(node.allOf) ? node.allOf : []) {
       // A parent whose `oneOf` lists the schema back is inlined without that `oneOf`.
-      const parent = isObject(item) && typeof item.$ref === 'string'
-        ? context.resolve<unknown>(item.$ref)
-        : undefined
-      if (isObject(parent) && Array.isArray(parent.oneOf) && parent.oneOf.some((member: unknown) => isObject(member) && typeof member.$ref === 'string' && context.resolveOneHop(member.$ref) === owner))
+      const parent =
+        isObject(item) && typeof item.$ref === 'string'
+          ? context.resolve<unknown>(item.$ref)
+          : undefined
+      if (
+        isObject(parent) &&
+        Array.isArray(parent.oneOf) &&
+        parent.oneOf.some(
+          (member: unknown) =>
+            isObject(member) &&
+            typeof member.$ref === 'string' &&
+            context.resolveOneHop(member.$ref) === owner,
+        )
+      )
         walk({ ...parent, oneOf: undefined }, parent)
-      else
-        walk(item, owner)
+      else walk(item, owner)
     }
     for (const key of ['anyOf', 'oneOf', 'prefixItems'] as const) {
-      for (const item of Array.isArray(node[key])
-        ? node[key]
-        : [])
-        walk(item, owner)
+      for (const item of Array.isArray(node[key]) ? node[key] : []) walk(item, owner)
     }
-    if (Array.isArray(node.items))
-      node.items.forEach(item => walk(item, owner))
-    else
-      walk(node.items, owner)
+    if (Array.isArray(node.items)) node.items.forEach((item) => walk(item, owner))
+    else walk(node.items, owner)
   }
   walk(schemaObject, schemaObject)
 
@@ -977,45 +1082,59 @@ function collectEagerMembers(schemaObject: object, context: EmitContext): Set<ob
  * primitive, an array, a ref, a `const` or `enum` literal, or an `anyOf` union.
  */
 function hasIndexableMembers(schemaObject: unknown): schemaObject is SchemaObject {
-  if (!isObject(schemaObject) || '$ref' in schemaObject || 'const' in schemaObject || 'enum' in schemaObject || 'anyOf' in schemaObject)
+  if (
+    !isObject(schemaObject) ||
+    '$ref' in schemaObject ||
+    'const' in schemaObject ||
+    'enum' in schemaObject ||
+    'anyOf' in schemaObject
+  )
     return false
   // A `oneOf` of primitives joins the object literal in a union, which holds no members to index.
-  if (Array.isArray(schemaObject.oneOf) && schemaObject.oneOf.length && schemaObject.oneOf.every(isPrimitiveSchema))
+  if (
+    Array.isArray(schemaObject.oneOf) &&
+    schemaObject.oneOf.length &&
+    schemaObject.oneOf.every(isPrimitiveSchema)
+  )
     return false
   return schemaObject.type === undefined || isObjectType(schemaObject.type)
 }
 
 /** Whether a schema `type`, or a type list once `null` is left out, is `object` alone. */
 function isObjectType(type: unknown): boolean {
-  const types = (Array.isArray(type)
-    ? type
-    : [type]).filter(item => item !== 'null')
+  const types = (Array.isArray(type) ? type : [type]).filter((item) => item !== 'null')
   return types.length === 1 && types[0] === 'object'
 }
 
 /** Whether an inline schema is typed as nothing but primitive types. */
 function isPrimitiveSchema(schemaObject: unknown): boolean {
-  if (!isObject(schemaObject) || '$ref' in schemaObject)
-    return false
+  if (!isObject(schemaObject) || '$ref' in schemaObject) return false
   // A schema without a type takes the type of its compositions.
   if (schemaObject.type === undefined) {
-    const members: unknown[] = [schemaObject.allOf, schemaObject.anyOf, schemaObject.oneOf].flatMap(items => Array.isArray(items)
-      ? items
-      : [])
+    const members: unknown[] = [schemaObject.allOf, schemaObject.anyOf, schemaObject.oneOf].flatMap(
+      (items) => (Array.isArray(items) ? items : []),
+    )
     return members.length > 0 && members.every(isPrimitiveSchema)
   }
   const types: unknown[] = Array.isArray(schemaObject.type)
     ? schemaObject.type
     : [schemaObject.type]
-  return types.every(type => PRIMITIVE_TYPES.includes(type as string))
+  return types.every((type) => PRIMITIVE_TYPES.includes(type as string))
 }
 
 function isNullableSchema(schemaObject: SchemaObject): boolean {
-  return !!schemaObject.nullable || (Array.isArray(schemaObject.type) && schemaObject.type.includes('null'))
+  return (
+    !!schemaObject.nullable ||
+    (Array.isArray(schemaObject.type) && schemaObject.type.includes('null'))
+  )
 }
 
 function hasOneOfMember(schemaObject: SchemaObject, ref: string | undefined): boolean {
-  return !!ref && Array.isArray(schemaObject.oneOf) && schemaObject.oneOf.some((item: unknown) => isObject(item) && item.$ref === ref)
+  return (
+    !!ref &&
+    Array.isArray(schemaObject.oneOf) &&
+    schemaObject.oneOf.some((item: unknown) => isObject(item) && item.$ref === ref)
+  )
 }
 
 /**
@@ -1024,63 +1143,70 @@ function hasOneOfMember(schemaObject: SchemaObject, ref: string | undefined): bo
  * types the schema as an object where such a member does.
  */
 function foldRequiredOnlyMembers(schemaObject: SchemaObject): SchemaObject {
-  if (!Array.isArray(schemaObject.allOf))
-    return schemaObject
+  if (!Array.isArray(schemaObject.allOf)) return schemaObject
   const requiredOnlyItems = schemaObject.allOf.filter(isRequiredOnlySchema)
-  if (!requiredOnlyItems.length)
-    return schemaObject
+  if (!requiredOnlyItems.length) return schemaObject
 
   return {
     ...schemaObject,
-    ...(schemaObject.type === undefined && requiredOnlyItems.some(item => item.type === 'object') && { type: 'object' }),
+    ...(schemaObject.type === undefined &&
+      requiredOnlyItems.some((item) => item.type === 'object') && { type: 'object' }),
     required: [
       ...(schemaObject.required ?? []),
-      ...requiredOnlyItems.flatMap(item => item.required ?? []),
+      ...requiredOnlyItems.flatMap((item) => item.required ?? []),
     ],
     allOf: schemaObject.allOf.filter((item: SchemaObject) => !requiredOnlyItems.includes(item)),
   }
 }
 
 /** Whether an inline schema, at most typed as an object, describes nothing but which keys are required. */
-function isRequiredOnlySchema(schemaObject: SchemaObject | ReferenceObject | boolean): schemaObject is SchemaObject {
-  if (!isObject(schemaObject) || '$ref' in schemaObject)
-    return false
-  return (schemaObject.type === undefined || schemaObject.type === 'object')
-    && !Object.keys(schemaObject.properties ?? {}).length
-    && Object.keys(schemaObject).every(key => REQUIRED_ONLY_KEYS.has(key) || key.startsWith('x-'))
+function isRequiredOnlySchema(
+  schemaObject: SchemaObject | ReferenceObject | boolean,
+): schemaObject is SchemaObject {
+  if (!isObject(schemaObject) || '$ref' in schemaObject) return false
+  return (
+    (schemaObject.type === undefined || schemaObject.type === 'object') &&
+    !Object.keys(schemaObject.properties ?? {}).length &&
+    Object.keys(schemaObject).every((key) => REQUIRED_ONLY_KEYS.has(key) || key.startsWith('x-'))
+  )
 }
 
 /** Whether a primitive type of a type list is one that `oneOf` lists again, which leaves it to `oneOf`. */
 function isTypeLeftToOneOf(schemaObject: SchemaObject, type: string): boolean {
-  return Array.isArray(schemaObject.oneOf)
-    && PRIMITIVE_TYPES.includes(type)
-    && schemaObject.oneOf.some((item: any) => typeof item === 'object' && item.type === type)
+  return (
+    Array.isArray(schemaObject.oneOf) &&
+    PRIMITIVE_TYPES.includes(type) &&
+    schemaObject.oneOf.some((item: any) => typeof item === 'object' && item.type === type)
+  )
 }
 
 /** Types a schema apart from its `allOf`, `anyOf`, and `oneOf` compositions. */
-function transformSchemaObjectCore(schemaObject: SchemaObject, options: TransformOptions, indent: string): TSNode | undefined {
+function transformSchemaObjectCore(
+  schemaObject: SchemaObject,
+  options: TransformOptions,
+  indent: string,
+): TSNode | undefined {
   if (schemaObject.type) {
-    if (schemaObject.type === 'null')
-      return NULL
+    if (schemaObject.type === 'null') return NULL
     if (schemaObject.type === 'string') {
-      return isBinarySchema(schemaObject)
-        ? BINARY_TYPE
-        : STRING
+      return isBinarySchema(schemaObject) ? BINARY_TYPE : STRING
     }
-    if (schemaObject.type === 'number' || schemaObject.type === 'integer')
-      return NUMBER
-    if (schemaObject.type === 'boolean')
-      return BOOLEAN
+    if (schemaObject.type === 'number' || schemaObject.type === 'integer') return NUMBER
+    if (schemaObject.type === 'boolean') return BOOLEAN
 
     if (schemaObject.type === 'array') {
       // Only `prefixItems` and the legacy array form of `items` describe a tuple.
       if (schemaObject.prefixItems || Array.isArray(schemaObject.items)) {
-        const prefixItems: (SchemaObject | ReferenceObject)[] = schemaObject.prefixItems ?? schemaObject.items
-        const elementTypes = prefixItems.map(item => transformSchemaObject(item, options, `${indent}${INDENT}`))
+        const prefixItems: (SchemaObject | ReferenceObject)[] =
+          schemaObject.prefixItems ?? schemaObject.items
+        const elementTypes = prefixItems.map((item) =>
+          transformSchemaObject(item, options, `${indent}${INDENT}`),
+        )
         // `items` beside `prefixItems` types the elements after them, which `false` or `maxItems` rule out.
-        const isClosed = !schemaObject.prefixItems
-          || schemaObject.items === false
-          || (typeof schemaObject.maxItems === 'number' && schemaObject.maxItems <= prefixItems.length)
+        const isClosed =
+          !schemaObject.prefixItems ||
+          schemaObject.items === false ||
+          (typeof schemaObject.maxItems === 'number' && schemaObject.maxItems <= prefixItems.length)
         if (!isClosed) {
           const restType = isObject(schemaObject.items)
             ? transformSchemaObject(schemaObject.items, options, `${indent}${INDENT}`)
@@ -1089,24 +1215,29 @@ function transformSchemaObjectCore(schemaObject: SchemaObject, options: Transfor
         }
         return tupleType(elementTypes, indent)
       }
-      return tsArray(schemaObject.items
-        ? transformSchemaObject(schemaObject.items, options, indent)
-        : UNKNOWN)
+      return tsArray(
+        schemaObject.items ? transformSchemaObject(schemaObject.items, options, indent) : UNKNOWN,
+      )
     }
 
     // A list of types, among them OpenAPI 3.1's way of saying nullable.
     if (Array.isArray(schemaObject.type)) {
       const uniqueTypes: TSNode[] = []
       for (const type of schemaObject.type) {
-        if (isTypeLeftToOneOf(schemaObject, type))
-          continue
-        uniqueTypes.push(type === 'null' || type === null
-          ? NULL
-          : transformSchemaObject({
-              ...schemaObject,
-              type,
-              ...(Array.isArray(schemaObject.oneOf) && { oneOf: undefined }),
-            }, options, indent))
+        if (isTypeLeftToOneOf(schemaObject, type)) continue
+        uniqueTypes.push(
+          type === 'null' || type === null
+            ? NULL
+            : transformSchemaObject(
+                {
+                  ...schemaObject,
+                  type,
+                  ...(Array.isArray(schemaObject.oneOf) && { oneOf: undefined }),
+                },
+                options,
+                indent,
+              ),
+        )
       }
       return tsUnion(uniqueTypes)
     }
@@ -1118,76 +1249,103 @@ function transformSchemaObjectCore(schemaObject: SchemaObject, options: Transfor
 
   // A schema inheriting from a discriminated parent gets the discriminator property, unless it is a parent itself.
   for (const compositionKey of ['allOf', 'anyOf'] as const) {
-    if (!schemaObject[compositionKey])
-      continue
-    const discriminator = !schemaObject.discriminator
-      && !options.context.discriminators.refsHandled.includes(options.ref ?? '')
-      && options.context.discriminators.objects[options.ref ?? '']
+    if (!schemaObject[compositionKey]) continue
+    const discriminator =
+      !schemaObject.discriminator &&
+      !options.context.discriminators.refsHandled.includes(options.ref ?? '') &&
+      options.context.discriminators.objects[options.ref ?? '']
     if (discriminator) {
-      coreMembers.unshift(createDiscriminatorProperty(discriminator, options.ref ?? '', memberIndent))
+      coreMembers.unshift(
+        createDiscriminatorProperty(discriminator, options.ref ?? '', memberIndent),
+      )
       break
     }
   }
 
-  const hasProperties = isObject(schemaObject.properties) && Object.keys(schemaObject.properties).length > 0
-  if (!hasProperties && !schemaObject.additionalProperties && !schemaObject.patternProperties && !schemaObject.$defs) {
-    return coreMembers.length
-      ? typeLiteral(coreMembers, indent)
-      : undefined
+  const hasProperties =
+    isObject(schemaObject.properties) && Object.keys(schemaObject.properties).length > 0
+  if (
+    !hasProperties &&
+    !schemaObject.additionalProperties &&
+    !schemaObject.patternProperties &&
+    !schemaObject.$defs
+  ) {
+    return coreMembers.length ? typeLiteral(coreMembers, indent) : undefined
   }
 
   if (hasProperties) {
     for (const [key, value] of Object.entries<any>(schemaObject.properties)) {
       if ((typeof value !== 'object' && typeof value !== 'boolean') || Array.isArray(value))
-        throw new TypeError(`Invalid property \`${key}\` at \`${options.ref}\`, expected a schema object or a boolean`)
+        throw new TypeError(
+          `Invalid property \`${key}\` at \`${options.ref}\`, expected a schema object or a boolean`,
+        )
 
       const isReadOnly = typeof value === 'object' && !!value.readOnly
       const isRequired = !!schemaObject.required?.includes(key)
 
-      const propertyType = transformSchemaObject(value, {
-        ...options,
-        ref: createRef([options.ref, key]),
-        member: value,
-      }, memberIndent)
+      const propertyType = transformSchemaObject(
+        value,
+        {
+          ...options,
+          ref: createRef([options.ref, key]),
+          member: value,
+        },
+        memberIndent,
+      )
       propertyTypes.push(propertyType)
-      coreMembers.push(propertySignature({
-        name: tsPropertyIndex(key),
-        type: propertyType,
-        optional: !isRequired,
-        readonly: isReadOnly,
-        comment: createJSDocComment(value, memberIndent),
-        indent: memberIndent,
-      }))
+      coreMembers.push(
+        propertySignature({
+          name: tsPropertyIndex(key),
+          type: propertyType,
+          optional: !isRequired,
+          readonly: isReadOnly,
+          comment: createJSDocComment(value, memberIndent),
+          indent: memberIndent,
+        }),
+      )
     }
   }
 
   if (isObject(schemaObject.$defs) && Object.keys(schemaObject.$defs).length) {
     const defsIndent = `${memberIndent}${INDENT}`
-    const defMembers = Object.entries<any>(schemaObject.$defs).map(([key, value]) => propertySignature({
-      name: tsPropertyIndex(key),
-      type: transformSchemaObject(value, {
-        ...options,
-        ref: createRef([options.ref, '$defs', key]),
-        member: value,
-      }, defsIndent),
-      readonly: !!value?.readOnly,
-      comment: createJSDocComment(value, defsIndent),
-      indent: defsIndent,
-    }))
+    const defMembers = Object.entries<any>(schemaObject.$defs).map(([key, value]) =>
+      propertySignature({
+        name: tsPropertyIndex(key),
+        type: transformSchemaObject(
+          value,
+          {
+            ...options,
+            ref: createRef([options.ref, '$defs', key]),
+            member: value,
+          },
+          defsIndent,
+        ),
+        readonly: !!value?.readOnly,
+        comment: createJSDocComment(value, defsIndent),
+        indent: defsIndent,
+      }),
+    )
     // Data never carries `$defs`, which is only there to hold the schemas refs point into.
-    coreMembers.push(propertySignature({
-      name: '$defs',
-      type: typeLiteral(defMembers, memberIndent),
-      optional: true,
-      indent: memberIndent,
-    }))
+    coreMembers.push(
+      propertySignature({
+        name: '$defs',
+        type: typeLiteral(defMembers, memberIndent),
+        optional: true,
+        indent: memberIndent,
+      }),
+    )
   }
 
   const { additionalProperties, patternProperties } = schemaObject
   const indexTypes: TSNode[] = []
   if (isObject(additionalProperties) && Object.keys(additionalProperties).length)
-    indexTypes.push(transformSchemaObject(additionalProperties, { ...options, member: undefined }, memberIndent))
-  if (additionalProperties === true || (isObject(additionalProperties) && !Object.keys(additionalProperties).length))
+    indexTypes.push(
+      transformSchemaObject(additionalProperties, { ...options, member: undefined }, memberIndent),
+    )
+  if (
+    additionalProperties === true ||
+    (isObject(additionalProperties) && !Object.keys(additionalProperties).length)
+  )
     indexTypes.push(UNKNOWN)
   if (isObject(patternProperties)) {
     for (const value of Object.values<any>(patternProperties))
@@ -1195,29 +1353,25 @@ function transformSchemaObjectCore(schemaObject: SchemaObject, options: Transfor
   }
 
   if (!indexTypes.length) {
-    return coreMembers.length
-      ? typeLiteral(coreMembers, indent)
-      : undefined
+    return coreMembers.length ? typeLiteral(coreMembers, indent) : undefined
   }
 
   // The index signature also covers the declared properties, which an intersection with a
   // narrower one would make impossible to satisfy.
-  if (!indexTypes.includes(UNKNOWN))
-    indexTypes.push(...propertyTypes)
+  if (!indexTypes.includes(UNKNOWN)) indexTypes.push(...propertyTypes)
 
   return tsIntersection([
-    ...(coreMembers.length
-      ? [
-          typeLiteral(coreMembers, indent),
-        ]
-      : []),
-    typeLiteral([
-      indexSignature({
-        keyName: 'key',
-        valueType: tsUnion(indexTypes),
-        indent: memberIndent,
-      }),
-    ], indent),
+    ...(coreMembers.length ? [typeLiteral(coreMembers, indent)] : []),
+    typeLiteral(
+      [
+        indexSignature({
+          keyName: 'key',
+          valueType: tsUnion(indexTypes),
+          indent: memberIndent,
+        }),
+      ],
+      indent,
+    ),
   ])
 }
 
@@ -1227,23 +1381,29 @@ function transformSchemaObjectCore(schemaObject: SchemaObject, options: Transfor
  */
 function refToType(ref: string, resolvedParameter?: ParameterObject): TSNode {
   const { segments } = parseRef(ref)
-  if (segments.length === 0)
-    throw new Error(`Failed to parse the $ref \`${ref}\``)
+  if (segments.length === 0) throw new Error(`Failed to parse the $ref \`${ref}\``)
 
-  const isParameter = !!resolvedParameter && !('$ref' in resolvedParameter) && !!resolvedParameter.in
+  const isParameter =
+    !!resolvedParameter && !('$ref' in resolvedParameter) && !!resolvedParameter.in
   const restSegments = segments.slice(3)
 
-  return restSegments.reduce<TSNode>((type, segment, index) => {
-    if (isParameter && index === restSegments.length - 1)
-      return tsIndexedAccess(type, resolvedParameter.in, resolvedParameter.name)
-    return tsIndexedAccess(type, segment)
-  }, tsIndexedAccess(segments[0]!, ...segments.slice(1, 3)))
+  return restSegments.reduce<TSNode>(
+    (type, segment, index) => {
+      if (isParameter && index === restSegments.length - 1)
+        return tsIndexedAccess(type, resolvedParameter.in, resolvedParameter.name)
+      return tsIndexedAccess(type, segment)
+    },
+    tsIndexedAccess(segments[0]!, ...segments.slice(1, 3)),
+  )
 }
 
-function resolveParameter(parameter: ParameterObject | ReferenceObject, context: EmitContext): ParameterObject | undefined {
+function resolveParameter(
+  parameter: ParameterObject | ReferenceObject,
+  context: EmitContext,
+): ParameterObject | undefined {
   return '$ref' in parameter
     ? context.resolve<ParameterObject>(parameter.$ref)
-    : parameter as ParameterObject
+    : (parameter as ParameterObject)
 }
 
 /**
@@ -1252,54 +1412,58 @@ function resolveParameter(parameter: ParameterObject | ReferenceObject, context:
  * never is – the URL template has no value to fall back to.
  */
 function isParameterOptional(parameter: ParameterObject, context: EmitContext): boolean {
-  if (parameter.in === 'path')
-    return false
-  if (!parameter.required)
-    return true
+  if (parameter.in === 'path') return false
+  if (!parameter.required) return true
   const mediaType = Object.values(parameter.content ?? {})[0]
-  const schema = parameter.schema ?? (mediaType && '$ref' in mediaType
-    ? context.resolve<SchemaObject>(mediaType.$ref)
-    : mediaType)?.schema
-  const resolvedSchema = schema && '$ref' in schema
-    ? context.resolve<SchemaObject>(schema.$ref)
-    : schema
+  const schema =
+    parameter.schema ??
+    (mediaType && '$ref' in mediaType ? context.resolve<SchemaObject>(mediaType.$ref) : mediaType)
+      ?.schema
+  const resolvedSchema =
+    schema && '$ref' in schema ? context.resolve<SchemaObject>(schema.$ref) : schema
   return resolvedSchema?.default !== undefined
 }
 
 /** Whether a schema, followed through refs and compositions, describes a JSON object. */
-function isObjectSchema(schemaObject: SchemaObject | ReferenceObject, context: EmitContext): boolean {
-  const schema = '$ref' in schemaObject
-    ? context.resolve<SchemaObject>(schemaObject.$ref)
-    : schemaObject
-  if (!isObject(schema))
-    return false
-  if (schema.type !== undefined)
-    return isObjectType(schema.type)
-  if (schema.properties || schema.additionalProperties || schema.patternProperties)
-    return true
-  const compositions: (SchemaObject | ReferenceObject)[] | undefined = schema.allOf ?? schema.oneOf ?? schema.anyOf
-  return !!compositions?.length && compositions.every(item => isObjectSchema(item, context))
+function isObjectSchema(
+  schemaObject: SchemaObject | ReferenceObject,
+  context: EmitContext,
+): boolean {
+  const schema =
+    '$ref' in schemaObject ? context.resolve<SchemaObject>(schemaObject.$ref) : schemaObject
+  if (!isObject(schema)) return false
+  if (schema.type !== undefined) return isObjectType(schema.type)
+  if (schema.properties || schema.additionalProperties || schema.patternProperties) return true
+  const compositions: (SchemaObject | ReferenceObject)[] | undefined =
+    schema.allOf ?? schema.oneOf ?? schema.anyOf
+  return !!compositions?.length && compositions.every((item) => isObjectSchema(item, context))
 }
 
 /** Whether a string schema carries raw bytes rather than text: `format: binary`, or a non-JSON `contentMediaType` without `contentEncoding`. */
 function isBinarySchema(schemaObject: SchemaObject): boolean {
-  if (schemaObject.format === 'binary')
-    return true
-  return typeof schemaObject.contentMediaType === 'string'
-    && !schemaObject.contentEncoding
-    && !JSON_MEDIA_TYPE_RE.test(schemaObject.contentMediaType)
+  if (schemaObject.format === 'binary') return true
+  return (
+    typeof schemaObject.contentMediaType === 'string' &&
+    !schemaObject.contentEncoding &&
+    !JSON_MEDIA_TYPE_RE.test(schemaObject.contentMediaType)
+  )
 }
 
-function createDiscriminatorProperty(discriminator: DiscriminatorObject, ref: string, indent: string): TSNode {
+function createDiscriminatorProperty(
+  discriminator: DiscriminatorObject,
+  ref: string,
+  indent: string,
+): TSNode {
   // The schema name is the value the spec infers, unless the mapping names another.
   let value = parseRef(ref).segments.pop()
   if (discriminator.mapping) {
     // A mapping value is either a ref or a bare schema name.
-    const matchedEntry = Object.entries(discriminator.mapping).find(([, mappedValue]) =>
-      (!mappedValue.startsWith('#') && mappedValue === value)
-      || (mappedValue.startsWith('#') && parseRef(mappedValue).segments.pop() === value))
-    if (matchedEntry)
-      value = matchedEntry[0]
+    const matchedEntry = Object.entries(discriminator.mapping).find(
+      ([, mappedValue]) =>
+        (!mappedValue.startsWith('#') && mappedValue === value) ||
+        (mappedValue.startsWith('#') && parseRef(mappedValue).segments.pop() === value),
+    )
+    if (matchedEntry) value = matchedEntry[0]
   }
   return propertySignature({
     name: tsPropertyIndex(discriminator.propertyName),
@@ -1311,8 +1475,7 @@ function createDiscriminatorProperty(discriminator: DiscriminatorObject, ref: st
 function resolveRef<T>(document: unknown, $ref: string, visitedRefs: string[] = []): T | undefined {
   const node = resolveRefOneHop<any>(document, $ref)
   if (node && typeof node === 'object' && typeof node.$ref === 'string') {
-    if (visitedRefs.includes(node.$ref))
-      return undefined
+    if (visitedRefs.includes(node.$ref)) return undefined
     return resolveRef(document, node.$ref, [...visitedRefs, node.$ref])
   }
 
@@ -1321,15 +1484,12 @@ function resolveRef<T>(document: unknown, $ref: string, visitedRefs: string[] = 
 
 function resolveRefOneHop<T>(document: unknown, $ref: string): T | undefined {
   const { segments } = parseRef($ref)
-  if (!segments.length)
-    return undefined
+  if (!segments.length) return undefined
 
   let node: any = document
   for (const key of segments) {
-    if (node && typeof node === 'object' && node[key])
-      node = node[key]
-    else
-      return undefined
+    if (node && typeof node === 'object' && node[key]) node = node[key]
+    else return undefined
   }
   return node
 }
@@ -1339,59 +1499,56 @@ function resolveRefOneHop<T>(document: unknown, $ref: string): T | undefined {
  * schema a `oneOf` discriminator maps to with a required enum property holding its value,
  * which lets TypeScript narrow the union.
  */
-function scanDiscriminators(document: OpenAPIDocument, context: EmitContext): EmitContext['discriminators'] {
+function scanDiscriminators(
+  document: OpenAPIDocument,
+  context: EmitContext,
+): EmitContext['discriminators'] {
   const objects: Record<string, DiscriminatorObject> = {}
   const refsHandled: string[] = []
 
   walk(document, (node, path) => {
     const discriminator = node.discriminator as DiscriminatorObject | undefined
-    if (!discriminator?.propertyName)
-      return
+    if (!discriminator?.propertyName) return
 
     const ref = createRef(path)
     objects[ref] = discriminator
 
-    if (!Array.isArray(node.oneOf))
-      return
+    if (!Array.isArray(node.oneOf)) return
 
-    const mapping: Record<string, { inferred?: string, defined?: string[] }> = {}
+    const mapping: Record<string, { inferred?: string; defined?: string[] }> = {}
 
     // Each `oneOf` ref infers its schema name as the value.
     for (const item of node.oneOf) {
       if ('$ref' in item) {
         const value = item.$ref.split('/').pop()
-        if (value)
-          mapping[item.$ref] = { ...mapping[item.$ref], inferred: value }
+        if (value) mapping[item.$ref] = { ...mapping[item.$ref], inferred: value }
       }
     }
 
     // A value the mapping defines replaces the inferred one.
     for (const [mappedValue, mappingTarget] of Object.entries(discriminator.mapping ?? {})) {
-      if (!mappingTarget)
-        continue
+      if (!mappingTarget) continue
       const mappedRef = toMappingRef(mappingTarget)
-      if (!mapping[mappedRef]?.defined)
-        mapping[mappedRef] = { defined: [] }
+      if (!mapping[mappedRef]?.defined) mapping[mappedRef] = { defined: [] }
       mapping[mappedRef].defined!.push(mappedValue)
     }
 
     for (const [mappedRef, { inferred, defined }] of Object.entries(mapping)) {
-      if (refsHandled.includes(mappedRef) || (!inferred && !defined))
-        continue
-      if (patchDiscriminatorEnum(document, mappedRef, defined ?? [inferred!], discriminator, context))
+      if (refsHandled.includes(mappedRef) || (!inferred && !defined)) continue
+      if (
+        patchDiscriminatorEnum(document, mappedRef, defined ?? [inferred!], discriminator, context)
+      )
         refsHandled.push(mappedRef)
     }
   })
 
   // Inheritance can be implicit, so it is resolved once every discriminator is known.
   walk(document, (node, path) => {
-    if (!Array.isArray(node.allOf))
-      return
+    if (!Array.isArray(node.allOf)) return
 
     for (const item of node.allOf) {
       if ('$ref' in item) {
-        if (!objects[item.$ref])
-          continue
+        if (!objects[item.$ref]) continue
 
         const ref = createRef(path)
         const discriminator = objects[item.$ref]!
@@ -1399,12 +1556,15 @@ function scanDiscriminators(document: OpenAPIDocument, context: EmitContext): Em
           .filter(([, mappingTarget]) => toMappingRef(mappingTarget) === ref)
           .map(([mappedValue]) => mappedValue)
 
-        if (mappedValues.length && !refsHandled.includes(ref) && patchDiscriminatorEnum(document, ref, mappedValues, discriminator, context))
+        if (
+          mappedValues.length &&
+          !refsHandled.includes(ref) &&
+          patchDiscriminatorEnum(document, ref, mappedValues, discriminator, context)
+        )
           refsHandled.push(ref)
 
         objects[ref] = { ...discriminator }
-      }
-      else if (item.discriminator?.propertyName) {
+      } else if (item.discriminator?.propertyName) {
         objects[createRef(path)] = { ...item.discriminator }
       }
     }
@@ -1465,12 +1625,14 @@ function createDiscriminatorEnum(values: string[], previousSchema?: SchemaObject
   }
 }
 
-function walk(node: unknown, callback: (value: Record<string, any>, path: (string | number)[]) => void, path: (string | number)[] = []): void {
-  if (!node || typeof node !== 'object')
-    return
+function walk(
+  node: unknown,
+  callback: (value: Record<string, any>, path: (string | number)[]) => void,
+  path: (string | number)[] = [],
+): void {
+  if (!node || typeof node !== 'object') return
   if (Array.isArray(node)) {
-    for (let index = 0; index < node.length; index++)
-      walk(node[index], callback, [...path, index])
+    for (let index = 0; index < node.length; index++) walk(node[index], callback, [...path, index])
     return
   }
   callback(node as Record<string, any>, path)

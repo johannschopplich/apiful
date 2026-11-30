@@ -62,7 +62,12 @@ try {
     type: 'module',
     dependencies: {
       apiful: `link:${rootDir}`,
-      ...Object.fromEntries(TYPESCRIPT_VERSIONS.map(version => [`typescript-${version}`, `npm:typescript@~${version}.0`])),
+      ...Object.fromEntries(
+        TYPESCRIPT_VERSIONS.map((version) => [
+          `typescript-${version}`,
+          `npm:typescript@~${version}.0`,
+        ]),
+      ),
     },
   })
   writeJSON('tsconfig.json', {
@@ -79,7 +84,10 @@ try {
   // ofetch's declarations import `undici`, which only its Node build depends on. Stubbing it
   // keeps the library check on for every other declaration, `dist` and the fixture included.
   fs.writeFileSync(path.join(consumerDir, 'undici.d.ts'), `declare module 'undici'\n`)
-  fs.copyFileSync(path.join(rootDir, 'test/fixtures/apiful.d.ts'), path.join(consumerDir, 'apiful.d.ts'))
+  fs.copyFileSync(
+    path.join(rootDir, 'test/fixtures/apiful.d.ts'),
+    path.join(consumerDir, 'apiful.d.ts'),
+  )
   fs.writeFileSync(path.join(consumerDir, 'consumer.ts'), CONSUMER_SOURCE.trimStart())
 
   execFileSync('pnpm', ['install', '--silent'], { cwd: consumerDir, stdio: 'inherit' })
@@ -93,8 +101,7 @@ try {
       execFileSync(tscPath, ['-p', consumerDir], { stdio: 'inherit' })
       console.log('  no errors')
       return false
-    }
-    catch {
+    } catch {
       return true
     }
   })
@@ -103,8 +110,7 @@ try {
     console.error(`The consumer fails to type-check with TypeScript ${failedVersions.join(', ')}`)
     process.exitCode = 1
   }
-}
-finally {
+} finally {
   fs.rmSync(consumerDir, { recursive: true, force: true })
 }
 
