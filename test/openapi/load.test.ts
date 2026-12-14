@@ -268,6 +268,25 @@ describe('loadOpenAPIDocument', () => {
       })
       expect(components!.schemas!['schemas-Bar']).toEqual({ type: 'integer' })
     })
+
+    it('bundles a document whose refs chain through 5,000 schemas', async () => {
+      const schemas = Object.fromEntries(
+        Array.from({ length: 5000 }, (_, index) => [
+          `Node${index}`,
+          {
+            type: 'object',
+            properties: {
+              next: {
+                type: 'array',
+                items: { $ref: `#/components/schemas/Node${(index + 1) % 5000}` },
+              },
+            },
+          },
+        ]),
+      )
+
+      await expect(loadOpenAPIDocument(createDocument(schemas))).resolves.toBeDefined()
+    })
   })
 
   describe('errors', () => {

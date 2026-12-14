@@ -35,6 +35,15 @@ interface NodeLocation {
   pointer: string
 }
 
+/** A node for the bundler to walk, with the `parent` and `key` an inlined ref is written to. */
+interface NodeVisit {
+  node: unknown
+  type: NodeType
+  location: NodeLocation
+  parent: any
+  key: string | number
+}
+
 interface ResolvedRef {
   /** Missing where the ref fails to parse, its file fails to load, or its chain loops. */
   location?: NodeLocation
@@ -348,15 +357,33 @@ function bundleDocument(
   const rewrittenRefs = new WeakMap<object, ResolvedRef>()
   const components = (root.components ??= {})
 
-  walkNode(root, types.root, { document: rootDocument, pointer: '#/' }, undefined, '')
+  // The walk keeps a stack of its own rather than recursing, since a chain of refs runs as deep as
+  // the document has schemas. A node's children are walked before its ref is bundled, the order
+  // that decides the names hoisted components get.
+  const stack = [
+    enterNode({
+      node: root,
+      type: types.root,
+      location: { document: rootDocument, pointer: '#/' },
+      parent: undefined,
+      key: '',
+    }),
+  ]
+  while (stack.length > 0) {
+    const frame = stack.at(-1)!
+    const child = frame.children.next()
+    if (child.done) {
+      stack.pop()
+      frame.leave()
+    } else {
+      stack.push(enterNode(child.value))
+    }
+  }
 
-  function walkNode(
-    node: unknown,
-    type: NodeType,
-    location: NodeLocation,
-    parent: any,
-    key: string | number,
-  ): void {
+  function enterNode({ node, type, location, parent, key }: NodeVisit): {
+    children: Iterator<NodeVisit>
+    leave: () => void
+  } {
     let resolvedNode = node
     let resolvedLocation: NodeLocation | undefined = location
     let resolvedRef: ResolvedRef | undefined
@@ -366,6 +393,8 @@ function bundleDocument(
       resolvedLocation = resolvedRef?.location
     }
 
+    let children: Iterator<NodeVisit> = [].values()
+    let shouldRewriteMapping = false
     if (resolvedNode !== undefined && resolvedLocation && type !== types.scalar) {
       let visitedNodes = visitedNodesByType.get(type.name)
       if (!visitedNodes) {
@@ -375,34 +404,40 @@ function bundleDocument(
 
       if (!visitedNodes.has(resolvedNode)) {
         visitedNodes.add(resolvedNode)
-        walkChildren(node, resolvedNode, type, location, resolvedLocation)
-        if (type === types.discriminatorMapping)
-          rewriteMapping(resolvedNode as Record<string, unknown>, resolvedLocation)
+        children = iterateChildren(node, resolvedNode, type, location, resolvedLocation)
+        shouldRewriteMapping = type === types.discriminatorMapping
       }
     }
 
-    if (isRef(node)) bundleRef(node, resolvedRef, type, location, parent, key)
+    return {
+      children,
+      leave: () => {
+        if (shouldRewriteMapping)
+          rewriteMapping(resolvedNode as Record<string, unknown>, resolvedLocation!)
+        if (isRef(node)) bundleRef(node, resolvedRef, type, location, parent, key)
+      },
+    }
   }
 
-  function walkChildren(
+  function* iterateChildren(
     node: unknown,
     resolvedNode: unknown,
     type: NodeType,
     location: NodeLocation,
     resolvedLocation: NodeLocation,
-  ): void {
+  ): Generator<NodeVisit> {
     if (Array.isArray(resolvedNode)) {
       if (!type.items) return
       for (const [index, item] of resolvedNode.entries()) {
         const itemType = resolveChildType(type.items, item, String(index))
         if (itemType)
-          walkNode(
-            item,
-            itemType,
-            childLocation(resolvedLocation, String(index)),
-            resolvedNode,
-            index,
-          )
+          yield {
+            node: item,
+            type: itemType,
+            location: childLocation(resolvedLocation, String(index)),
+            parent: resolvedNode,
+            key: index,
+          }
       }
       return
     }
@@ -450,13 +485,13 @@ function bundleDocument(
       }
       if (!propertyType || (propertyType === types.scalar && !isRef(value))) continue
 
-      walkNode(
-        value,
-        propertyType,
-        childLocation(valueLocation, propertyName),
-        nodeRecord,
-        propertyName,
-      )
+      yield {
+        node: value,
+        type: propertyType,
+        location: childLocation(valueLocation, propertyName),
+        parent: nodeRecord,
+        key: propertyName,
+      }
     }
   }
 
