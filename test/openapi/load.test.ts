@@ -287,6 +287,20 @@ describe('loadOpenAPIDocument', () => {
 
       await expect(loadOpenAPIDocument(createDocument(schemas))).resolves.toBeDefined()
     })
+
+    it('bundles the external refs inside an extension that a local $ref points into', async () => {
+      const document = await loadOpenAPIDocument(
+        {
+          ...createDocument({ Tag: { $ref: '#/x-shared/Tag' } }),
+          'x-shared': { Tag: { properties: { pet: { $ref: './multi-file/schemas/tag.yaml' } } } },
+        },
+        { rootDir: fixturesDir },
+      )
+
+      expect((document['x-shared'] as any).Tag.properties.pet).toEqual({
+        $ref: '#/components/schemas/tag',
+      })
+    })
   })
 
   describe('onFileRead', () => {
