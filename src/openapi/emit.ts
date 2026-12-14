@@ -118,6 +118,8 @@ const REQUIRED_ONLY_KEYS = new Set([
   'xml',
   '$comment',
 ])
+/** `$defs` and its draft-07 name `definitions`. */
+const DEFINITION_KEYWORDS = ['$defs', 'definitions']
 const PRIMITIVE_TYPES = ['boolean', 'string', 'number', 'integer', 'null']
 const BINARY_TYPE = 'Blob | File'
 const JSON_MEDIA_TYPE_RE = /^application\/(?:[\w.+-]+\+)?json(?:;|$)/i
@@ -980,10 +982,10 @@ function transformSchemaRef(ref: string, options: TransformOptions, indent: stri
 }
 
 /**
- * Indexes the generated types along a schema ref that names a component, or a `properties` or
- * `$defs` entry of one at any depth, or returns `undefined` where a step passes through a schema
- * that holds no members to index. A step out of a member that may be absent or `null` indexes
- * into that member's `NonNullable` type, and an optional member at the end leaves out `undefined`.
+ * Indexes the generated types along a schema ref that names a component, or a `properties`,
+ * `$defs`, or `definitions` entry of one at any depth, or returns `undefined` where a step passes
+ * through a schema that holds no members to index. A step out of a member that may be absent or
+ * `null` indexes into that member's `NonNullable` type.
  */
 function schemaRefToType(ref: string, context: EmitContext): TSNode | undefined {
   const { segments } = parseRef(ref)
@@ -997,19 +999,20 @@ function schemaRefToType(ref: string, context: EmitContext): TSNode | undefined 
     const memberGroup = segments[index]!
     const memberName = segments[index + 1]!
     if (
-      (memberGroup !== 'properties' && memberGroup !== '$defs') ||
-      !hasIndexableMembers(schemaObject)
+      (memberGroup !== 'properties' && !DEFINITION_KEYWORDS.includes(memberGroup)) ||
+      !hasIndexableMembers(schemaObject) ||
+      (memberGroup !== 'properties' && isShadowedByProperty(schemaObject, memberGroup))
     )
       return undefined
     const members = schemaObject[memberGroup]
     if (!isObject(members) || !Object.hasOwn(members, memberName)) return undefined
 
     const parentType = isOptional || isNullableSchema(schemaObject) ? `NonNullable<${type}>` : type
-    // The `$defs` member is optional.
+    // A `$defs` or `definitions` member is optional.
     type =
-      memberGroup === '$defs'
-        ? tsIndexedAccess(`NonNullable<${tsIndexedAccess(parentType, '$defs')}>`, memberName)
-        : tsIndexedAccess(parentType, memberName)
+      memberGroup === 'properties'
+        ? tsIndexedAccess(parentType, memberName)
+        : tsIndexedAccess(`NonNullable<${tsIndexedAccess(parentType, memberGroup)}>`, memberName)
     isOptional =
       memberGroup === 'properties' &&
       !(Array.isArray(schemaObject.required) && schemaObject.required.includes(memberName))
@@ -1077,9 +1080,9 @@ function collectEagerMembers(schemaObject: object, context: EmitContext): Set<ob
 }
 
 /**
- * Whether a schema is typed as an object literal that holds its `properties` and `$defs` as
- * members, at most intersected with its `allOf` and `oneOf` or made nullable, rather than as a
- * primitive, an array, a ref, a `const` or `enum` literal, or an `anyOf` union.
+ * Whether a schema is typed as an object literal that holds its `properties`, `$defs`, and
+ * `definitions` as members, at most intersected with its `allOf` and `oneOf` or made nullable,
+ * rather than as a primitive, an array, a ref, a `const` or `enum` literal, or an `anyOf` union.
  */
 function hasIndexableMembers(schemaObject: unknown): schemaObject is SchemaObject {
   if (
@@ -1120,6 +1123,11 @@ function isPrimitiveSchema(schemaObject: unknown): boolean {
     ? schemaObject.type
     : [schemaObject.type]
   return types.every((type) => PRIMITIVE_TYPES.includes(type as string))
+}
+
+/** Whether a property of the schema takes the member name of a definitions keyword, as in the draft-07 meta-schema. */
+function isShadowedByProperty(schemaObject: SchemaObject, keyword: string): boolean {
+  return isObject(schemaObject.properties) && Object.hasOwn(schemaObject.properties, keyword)
 }
 
 function isNullableSchema(schemaObject: SchemaObject): boolean {
@@ -1268,7 +1276,7 @@ function transformSchemaObjectCore(
     !hasProperties &&
     !schemaObject.additionalProperties &&
     !schemaObject.patternProperties &&
-    !schemaObject.$defs
+    !DEFINITION_KEYWORDS.some((keyword) => schemaObject[keyword])
   ) {
     return coreMembers.length ? typeLiteral(coreMembers, indent) : undefined
   }
@@ -1306,30 +1314,38 @@ function transformSchemaObjectCore(
     }
   }
 
-  if (isObject(schemaObject.$defs) && Object.keys(schemaObject.$defs).length) {
-    const defsIndent = `${memberIndent}${INDENT}`
-    const defMembers = Object.entries<any>(schemaObject.$defs).map(([key, value]) =>
+  for (const keyword of DEFINITION_KEYWORDS) {
+    const definitions = schemaObject[keyword]
+    if (
+      !isObject(definitions) ||
+      !Object.keys(definitions).length ||
+      isShadowedByProperty(schemaObject, keyword)
+    )
+      continue
+
+    const definitionIndent = `${memberIndent}${INDENT}`
+    const definitionMembers = Object.entries<any>(definitions).map(([key, value]) =>
       propertySignature({
         name: tsPropertyIndex(key),
         type: transformSchemaObject(
           value,
           {
             ...options,
-            ref: createRef([options.ref, '$defs', key]),
+            ref: createRef([options.ref, keyword, key]),
             member: value,
           },
-          defsIndent,
+          definitionIndent,
         ),
         readonly: !!value?.readOnly,
-        comment: createJSDocComment(value, defsIndent),
-        indent: defsIndent,
+        comment: createJSDocComment(value, definitionIndent),
+        indent: definitionIndent,
       }),
     )
-    // Data never carries `$defs`, which is only there to hold the schemas refs point into.
+    // Data never carries `$defs` or `definitions`, which only hold the schemas refs point into.
     coreMembers.push(
       propertySignature({
-        name: '$defs',
-        type: typeLiteral(defMembers, memberIndent),
+        name: keyword,
+        type: typeLiteral(definitionMembers, memberIndent),
         optional: true,
         indent: memberIndent,
       }),

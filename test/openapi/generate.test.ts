@@ -765,30 +765,52 @@ export type components = Record<string, never>;
     expect(types).toContain('    Missing: unknown;')
   })
 
-  it('types a recursive ref into $defs as an indexed access on the optional $defs member', () => {
-    const types = generateSchemaComponentTypes({
-      Tree: {
-        type: 'object',
-        properties: {
-          root: { $ref: '#/components/schemas/Tree/$defs/Node' },
-        },
-        $defs: {
-          Node: {
-            type: 'object',
-            properties: {
-              children: {
-                type: 'array',
-                items: { $ref: '#/components/schemas/Tree/$defs/Node' },
+  it.each([{ keyword: '$defs' }, { keyword: 'definitions' }])(
+    'types a recursive ref into $keyword as an indexed access on the optional $keyword member',
+    ({ keyword }) => {
+      const types = generateSchemaComponentTypes({
+        Tree: {
+          type: 'object',
+          properties: {
+            root: { $ref: `#/components/schemas/Tree/${keyword}/Node` },
+          },
+          [keyword]: {
+            Node: {
+              type: 'object',
+              properties: {
+                children: {
+                  type: 'array',
+                  items: { $ref: `#/components/schemas/Tree/${keyword}/Node` },
+                },
               },
             },
           },
         },
+      })
+
+      expect(types).toContain(`      ${keyword}?: {`)
+      expect(types).toContain(
+        `          children?: NonNullable<components["schemas"]["Tree"]["${keyword}"]>["Node"][];`,
+      )
+    },
+  )
+
+  it('leaves out the definitions member where a property takes its name, inlining refs into it', () => {
+    const types = generateSchemaComponentTypes({
+      Meta: {
+        type: 'object',
+        properties: {
+          definitions: { type: 'object', additionalProperties: { type: 'string' } },
+          items: { $ref: '#/components/schemas/Meta/definitions/stringArray' },
+        },
+        definitions: {
+          stringArray: { type: 'array', items: { type: 'string' } },
+        },
       },
     })
 
-    expect(types).toContain(
-      '          children?: NonNullable<components["schemas"]["Tree"]["$defs"]>["Node"][];',
-    )
+    expect(types.match(/definitions\?:/g)).toHaveLength(1)
+    expect(types).toContain('      items?: string[];')
   })
 
   it('types a ref to a ref to a component as the component', () => {

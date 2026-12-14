@@ -269,3 +269,4 @@ The other changes:
 - A schema that contains itself as an array item without an object in between, such as a JSON value, types that array as `unknown[]` – openapi-typescript's output fails to compile there.
 - A `prefixItems` tuple takes further elements of the `items` schema, or `unknown` without one, unless `items: false` or `maxItems` closes it.
 - A schema's own `$defs` is optional.
+- A schema's `definitions`, draft-07's name for `$defs`, is typed like `$defs`.
