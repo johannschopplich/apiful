@@ -22,6 +22,12 @@ export type OpenAPIDocumentSource = string | URL | object | (() => Promise<objec
 export interface LoadOpenAPIDocumentOptions {
   /** Directory a relative path, and the relative refs of an in-memory document, resolve against. Defaults to the current working directory. */
   rootDir?: string
+  /**
+   * Receives the absolute path of each local file the load reads, the root document's and every
+   * file a `$ref` points into. A file that fails to read is passed too, so a watcher sees the file
+   * to fix.
+   */
+  onFileRead?: (filePath: string) => void
 }
 
 interface LoadedDocument {
@@ -97,6 +103,7 @@ export async function loadOpenAPIDocument(
   const loadDocument = (absoluteRef: string, isRoot = false): Promise<LoadedDocument> => {
     let document = documents.get(absoluteRef)
     if (!document) {
+      if (!isAbsoluteURL(absoluteRef)) options.onFileRead?.(absoluteRef)
       document = readDocument(absoluteRef, isRoot)
       documents.set(absoluteRef, document)
     }

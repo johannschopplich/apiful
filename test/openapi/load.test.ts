@@ -289,6 +289,45 @@ describe('loadOpenAPIDocument', () => {
     })
   })
 
+  describe('onFileRead', () => {
+    it('receives the root file and every file its refs point into', async () => {
+      const filePaths: string[] = []
+
+      await loadOpenAPIDocument(multiFileRoot, {
+        onFileRead: (filePath) => filePaths.push(filePath),
+      })
+
+      expect(filePaths.map((filePath) => path.relative(fixturesDir, filePath)).sort()).toEqual([
+        'multi-file/code-samples/get-pet.sh',
+        'multi-file/legacy/errors.yaml',
+        'multi-file/legacy/pet.yaml',
+        'multi-file/legacy/responses.yaml',
+        'multi-file/parameters.yaml',
+        'multi-file/responses.yaml',
+        'multi-file/root.yaml',
+        'multi-file/schemas/animal.yaml',
+        'multi-file/schemas/cat.yaml',
+        'multi-file/schemas/dog.yaml',
+        'multi-file/schemas/errors.yaml',
+        'multi-file/schemas/owner.json',
+        'multi-file/schemas/pet.yaml',
+        'multi-file/schemas/tag.yaml',
+      ])
+    })
+
+    it('receives a referenced file that fails to read', async () => {
+      const filePaths: string[] = []
+
+      await expect(
+        loadOpenAPIDocument(createDocument({ Pet: { $ref: './missing.yaml' } }), {
+          rootDir: fixturesDir,
+          onFileRead: (filePath) => filePaths.push(filePath),
+        }),
+      ).rejects.toThrow('missing.yaml')
+      expect(filePaths).toEqual([path.join(fixturesDir, 'missing.yaml')])
+    })
+  })
+
   describe('errors', () => {
     it('rejects a Swagger 2.0 document', async () => {
       await expect(
