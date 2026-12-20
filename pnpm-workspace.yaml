@@ -16,5 +16,4 @@ overrides:
   path-parse: npm:@socketregistry/path-parse@^1.0.8
 
 allowBuilds:
-  '@parcel/watcher': true
   esbuild: true
